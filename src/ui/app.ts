@@ -1,0 +1,117 @@
+import { paintEvolutionStrip, stripLabel } from '../render/evolution-strip';
+import { paintStartPreview } from '../render/start-preview';
+import { loadImages } from '../settings/image-files';
+import { loadSettings, saveSettings, type Settings } from '../settings/settings-store';
+import { requireElement } from './dom';
+import { currentWeekLabel } from './report-period';
+import { GameScreen } from './game-screen';
+import { HideMode } from './hide-mode';
+import { SettingsScreen } from './settings-screen';
+
+type ScreenName = 'start' | 'game' | 'settings' | 'cover';
+
+export class App {
+  private settings: Settings = loadSettings();
+  private current: ScreenName = 'start';
+  private beforeCover: ScreenName = 'start';
+  private readonly screens: Record<ScreenName, HTMLElement> = {
+    start: requireElement('screen-start', HTMLElement),
+    game: requireElement('screen-game', HTMLElement),
+    settings: requireElement('screen-settings', HTMLElement),
+    cover: requireElement('screen-cover', HTMLElement),
+  };
+  private readonly title: HTMLHeadingElement = requireElement('start-title', HTMLHeadingElement);
+  private readonly appTitle: HTMLSpanElement = requireElement('app-title', HTMLSpanElement);
+  private readonly reportTitle: HTMLHeadingElement = requireElement('report-title', HTMLHeadingElement);
+  private readonly best: HTMLParagraphElement = requireElement('start-best', HTMLParagraphElement);
+  private readonly startStrip: HTMLCanvasElement = requireElement('start-strip', HTMLCanvasElement);
+  private readonly startPreview: HTMLCanvasElement = requireElement('start-preview', HTMLCanvasElement);
+  private readonly gameScreen: GameScreen = new GameScreen({
+    best: () => this.settings.best,
+    exit: () => this.show('start'),
+    finished: (score: number) => this.recordScore(score),
+  });
+  private readonly settingsScreen: SettingsScreen = new SettingsScreen({
+    current: () => this.settings,
+    commit: (next: Settings) => this.commit(next),
+    back: () => this.show('start'),
+  });
+
+  constructor() {
+    requireElement('start-play', HTMLButtonElement).addEventListener('click', () => {
+      void this.play();
+    });
+    requireElement('start-setting', HTMLButtonElement).addEventListener('click', () => {
+      this.settingsScreen.refresh();
+      this.show('settings');
+    });
+    this.startStrip.setAttribute('aria-label', stripLabel());
+    requireElement('report-period', HTMLTableCellElement).textContent = currentWeekLabel(new Date());
+    window.addEventListener('resize', () => this.paintStartStrip());
+    new HideMode({ hide: () => this.cover(), reveal: () => this.uncover() });
+    this.applySettings();
+    this.show('start');
+  }
+
+  private cover(): void {
+    this.beforeCover = this.current;
+    this.gameScreen.pause();
+    this.show('cover');
+  }
+
+  private uncover(): void {
+    this.show(this.beforeCover);
+    if (this.beforeCover === 'game') {
+      this.gameScreen.resume();
+    }
+  }
+
+  private show(name: ScreenName): void {
+    this.current = name;
+    for (const [key, element] of Object.entries(this.screens)) {
+      element.hidden = key !== name;
+    }
+    if (name === 'start') {
+      this.paintStartStrip();
+    }
+  }
+
+  private paintStartStrip(): void {
+    if (this.screens.start.hidden || this.startStrip.clientWidth === 0) {
+      return;
+    }
+    paintEvolutionStrip(this.startStrip, () => null);
+    if (this.startPreview.clientHeight > 0) {
+      paintStartPreview(this.startPreview);
+    }
+  }
+
+  private async play(): Promise<void> {
+    const images = await loadImages(this.settings.photos);
+    this.show('game');
+    this.gameScreen.start(images);
+  }
+
+  private commit(next: Settings): void {
+    saveSettings(next);
+    this.settings = next;
+    this.applySettings();
+  }
+
+  private recordScore(score: number): void {
+    if (score > this.settings.best) {
+      this.commit({ ...this.settings, best: score });
+    }
+  }
+
+  private applySettings(): void {
+    document.title = this.settings.name;
+    this.title.textContent = this.settings.name;
+    this.appTitle.textContent = this.settings.name;
+    this.reportTitle.textContent = this.settings.name;
+    this.best.hidden = this.settings.best === 0;
+    this.best.textContent = `최고 점수 ${this.settings.best.toLocaleString('ko-KR')}`;
+    document.body.style.backgroundImage =
+      this.settings.background === null ? '' : `url("${this.settings.background}")`;
+  }
+}
