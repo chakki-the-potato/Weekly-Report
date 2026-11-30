@@ -1,6 +1,7 @@
 import { paintEvolutionStrip, stripLabel } from '../render/evolution-strip';
 import { paintStartPreview } from '../render/start-preview';
 import { loadImages } from '../settings/image-files';
+import type { PhotoEntry } from '../settings/photo-entry';
 import { loadSettings, saveSettings, type Settings } from '../settings/settings-store';
 import { requireElement } from './dom';
 import { currentWeekLabel } from './report-period';
@@ -94,7 +95,7 @@ export class App {
   }
 
   private async play(): Promise<void> {
-    const images = await loadImages(this.settings.photos);
+    const images = await loadImages(this.settings.photos.map((photo: PhotoEntry) => photo.image));
     this.show('game');
     this.gameScreen.start(images);
   }

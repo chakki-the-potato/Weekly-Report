@@ -5,7 +5,7 @@ const SELECTED_OUTLINE = '#1F5FD1';
 const PHOTO_OUTLINE = '#2B303B';
 const OUTLINE_WIDTH = 2;
 const SELECTED_OUTLINE_WIDTH = 4;
-const IMAGE_SPREAD = 1.3;
+export const PHOTO_SPREAD = 1.3;
 const BADGE_FILL = 'rgba(22, 26, 36, 0.78)';
 const BADGE_TEXT = '#FFFFFF';
 const BADGE_FONT = '700 {size}px system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -56,7 +56,7 @@ export function paintPiece(
   if (piece.image === null) {
     paintFruitSkin(context, piece.level, frame);
   } else {
-    const side = piece.radius * IMAGE_SPREAD * 2;
+    const side = piece.radius * PHOTO_SPREAD * 2;
     context.drawImage(piece.image, piece.x - side / 2, piece.y - side / 2, side, side);
   }
   context.restore();

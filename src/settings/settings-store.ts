@@ -1,7 +1,9 @@
+import { parsePhotoEntry, type PhotoEntry } from './photo-entry';
+
 export interface Settings {
   readonly name: string;
   readonly background: string | null;
-  readonly photos: readonly string[];
+  readonly photos: readonly PhotoEntry[];
   readonly best: number;
 }
 
@@ -26,19 +28,30 @@ export class StorageFullError extends Error {
   }
 }
 
-function isSettings(value: unknown): value is Settings {
+function parseSettings(value: unknown): Settings | null {
   if (typeof value !== 'object' || value === null) {
-    return false;
+    return null;
   }
   const record = value as Record<string, unknown>;
-  return (
-    typeof record.name === 'string' &&
-    (record.background === null || typeof record.background === 'string') &&
-    Array.isArray(record.photos) &&
-    record.photos.every((photo: unknown) => typeof photo === 'string') &&
-    typeof record.best === 'number' &&
-    Number.isFinite(record.best)
-  );
+  if (
+    typeof record.name !== 'string' ||
+    (record.background !== null && typeof record.background !== 'string') ||
+    !Array.isArray(record.photos) ||
+    typeof record.best !== 'number' ||
+    !Number.isFinite(record.best)
+  ) {
+    return null;
+  }
+  const photos = record.photos.map((photo: unknown) => parsePhotoEntry(photo));
+  if (photos.some((photo: PhotoEntry | null) => photo === null)) {
+    return null;
+  }
+  return {
+    name: record.name,
+    background: record.background,
+    photos: photos.filter((photo: PhotoEntry | null): photo is PhotoEntry => photo !== null),
+    best: record.best,
+  };
 }
 
 export function normalizeName(input: string): string {
@@ -62,12 +75,13 @@ export function loadSettings(): Settings {
     }
     throw error;
   }
-  if (!isSettings(parsed)) {
+  const settings = parseSettings(parsed);
+  if (settings === null) {
     console.warn('저장된 설정 형식이 달라 초기화합니다.', { key: STORAGE_KEY });
     window.localStorage.removeItem(STORAGE_KEY);
     return DEFAULT_SETTINGS;
   }
-  return parsed;
+  return settings;
 }
 
 export function saveSettings(settings: Settings): void {

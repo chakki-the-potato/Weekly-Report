@@ -841,6 +841,40 @@ input {
   gap: 8px;
 }
 
+.crop {
+  width: min(340px, calc(100% - 32px));
+}
+
+.crop__stage {
+  width: 280px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  align-self: center;
+  border-radius: 6px;
+  background: var(--ground);
+  touch-action: none;
+  cursor: grab;
+}
+
+.crop__stage:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.crop__zoom {
+  margin: 6px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.crop__zoom input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
 .settings {
   width: min(560px, 100%);
   display: flex;
@@ -931,13 +965,33 @@ input {
   height: 64px;
 }
 
+.photos__edit {
+  width: 100%;
+  height: 100%;
+  display: block;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.photos__edit:hover .photos__image {
+  filter: brightness(0.92);
+}
+
+.photos__edit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .photos__image {
   width: 100%;
   height: 100%;
   display: block;
-  border: 1px solid var(--line);
-  border-radius: 50%;
   object-fit: cover;
+  clip-path: circle(38.46%);
+  transform: scale(1.3);
 }
 
 .photos__remove {

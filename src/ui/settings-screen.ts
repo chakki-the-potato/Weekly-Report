@@ -1,4 +1,5 @@
-import { ImageFileError, toBackgroundDataUrl, toPhotoDataUrl } from '../settings/image-files';
+import { ImageFileError, toBackgroundDataUrl } from '../settings/image-files';
+import type { PhotoEntry } from '../settings/photo-entry';
 import {
   MAX_PHOTOS,
   StorageFullError,
@@ -6,6 +7,8 @@ import {
   type Settings,
 } from '../settings/settings-store';
 import { requireElement } from './dom';
+import { PhotoCropper } from './photo-cropper';
+import { createPhotoFromFile, editPhoto } from './photo-editing';
 
 const FILLED_PREVIEW_CLASS = 'background-preview--filled';
 
@@ -34,6 +37,7 @@ export class SettingsScreen {
     'settings-error',
     HTMLParagraphElement,
   );
+  private readonly cropper: PhotoCropper = new PhotoCropper();
 
   constructor(private readonly host: SettingsHost) {
     requireElement('settings-back', HTMLButtonElement).addEventListener('click', () => host.back());
@@ -58,17 +62,25 @@ export class SettingsScreen {
       settings.background === null ? '' : `url("${settings.background}")`;
     this.preview.classList.toggle(FILLED_PREVIEW_CLASS, settings.background !== null);
     this.photoList.replaceChildren(
-      ...settings.photos.map((photo: string, index: number) => this.photoItem(photo, index)),
+      ...settings.photos.map((photo: PhotoEntry, index: number) => this.photoItem(photo, index)),
     );
   }
 
-  private photoItem(photo: string, index: number): HTMLLIElement {
+  private photoItem(photo: PhotoEntry, index: number): HTMLLIElement {
     const item = document.createElement('li');
     item.className = 'photos__item';
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'photos__edit';
+    edit.setAttribute('aria-label', `넣은 사진 ${index + 1} 위치 다시 맞추기`);
+    edit.addEventListener('click', () => {
+      void this.run(() => this.reeditPhoto(index));
+    });
     const image = document.createElement('img');
     image.className = 'photos__image';
-    image.src = photo;
-    image.alt = `넣은 사진 ${index + 1}`;
+    image.src = photo.image;
+    image.alt = '';
+    edit.append(image);
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'photos__remove';
@@ -82,10 +94,10 @@ export class SettingsScreen {
       const settings = this.host.current();
       this.apply({
         ...settings,
-        photos: settings.photos.filter((_: string, photoIndex: number) => photoIndex !== index),
+        photos: settings.photos.filter((_: PhotoEntry, photoIndex: number) => photoIndex !== index),
       });
     });
-    item.append(image, remove);
+    item.append(edit, remove);
     return item;
   }
 
@@ -107,9 +119,29 @@ export class SettingsScreen {
       this.showError(`사진은 ${MAX_PHOTOS}장까지 넣을 수 있습니다. 지금은 ${room}장 더 넣을 수 있습니다.`);
       return;
     }
-    const added = await Promise.all(files.map((file: File) => toPhotoDataUrl(file)));
+    for (const file of files) {
+      const photo = await createPhotoFromFile(this.cropper, file);
+      if (photo !== null) {
+        const settings = this.host.current();
+        this.apply({ ...settings, photos: [...settings.photos, photo] });
+      }
+    }
+  }
+
+  private async reeditPhoto(index: number): Promise<void> {
+    const current = this.host.current().photos[index];
+    if (current === undefined) {
+      return;
+    }
+    const edited = await editPhoto(this.cropper, current);
+    if (edited === null) {
+      return;
+    }
     const settings = this.host.current();
-    this.apply({ ...settings, photos: [...settings.photos, ...added] });
+    this.apply({
+      ...settings,
+      photos: settings.photos.map((photo: PhotoEntry, photoIndex: number) => (photoIndex === index ? edited : photo)),
+    });
   }
 
   private apply(next: Settings): void {

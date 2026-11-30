@@ -1,5 +1,6 @@
 const PHOTO_SIDE = 256;
 const BACKGROUND_MAX_SIDE = 1600;
+const PHOTO_SOURCE_MAX_SIDE = 1024;
 const JPEG_QUALITY = 0.82;
 const IMAGE_TYPE_PREFIX = 'image/';
 
@@ -10,7 +11,7 @@ export class ImageFileError extends Error {
   }
 }
 
-async function decode(file: File): Promise<ImageBitmap> {
+export async function decodeImage(file: File): Promise<ImageBitmap> {
   if (!file.type.startsWith(IMAGE_TYPE_PREFIX)) {
     throw new ImageFileError(file.name, 'JPG나 PNG 같은 그림 파일을 골라 주세요.');
   }
@@ -44,26 +45,13 @@ function drawToDataUrl(
   return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
 }
 
-export async function toPhotoDataUrl(file: File): Promise<string> {
-  const bitmap = await decode(file);
-  const side = Math.min(bitmap.width, bitmap.height);
-  const dataUrl = drawToDataUrl(
-    bitmap,
-    (bitmap.width - side) / 2,
-    (bitmap.height - side) / 2,
-    side,
-    side,
-    PHOTO_SIDE,
-    PHOTO_SIDE,
-  );
-  bitmap.close();
-  return dataUrl;
+export function cropPhotoToDataUrl(bitmap: ImageBitmap, sourceX: number, sourceY: number, side: number): string {
+  return drawToDataUrl(bitmap, sourceX, sourceY, side, side, PHOTO_SIDE, PHOTO_SIDE);
 }
 
-export async function toBackgroundDataUrl(file: File): Promise<string> {
-  const bitmap = await decode(file);
-  const scale = Math.min(1, BACKGROUND_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const dataUrl = drawToDataUrl(
+function shrinkToDataUrl(bitmap: ImageBitmap, maxSide: number): string {
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  return drawToDataUrl(
     bitmap,
     0,
     0,
@@ -72,6 +60,22 @@ export async function toBackgroundDataUrl(file: File): Promise<string> {
     Math.round(bitmap.width * scale),
     Math.round(bitmap.height * scale),
   );
+}
+
+export function toPhotoSourceDataUrl(bitmap: ImageBitmap): string {
+  return shrinkToDataUrl(bitmap, PHOTO_SOURCE_MAX_SIDE);
+}
+
+export async function decodeDataUrl(dataUrl: string): Promise<ImageBitmap> {
+  const image = new Image();
+  image.src = dataUrl;
+  await image.decode();
+  return createImageBitmap(image);
+}
+
+export async function toBackgroundDataUrl(file: File): Promise<string> {
+  const bitmap = await decodeImage(file);
+  const dataUrl = shrinkToDataUrl(bitmap, BACKGROUND_MAX_SIDE);
   bitmap.close();
   return dataUrl;
 }
