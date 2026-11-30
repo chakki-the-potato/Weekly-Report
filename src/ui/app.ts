@@ -8,6 +8,9 @@ import { GameScreen } from './game-screen';
 import { HideMode } from './hide-mode';
 import { SettingsScreen } from './settings-screen';
 
+const MIN_PREVIEW_HEIGHT = 60;
+const EMPTY_PREVIEW_CLASS = 'start__preview--empty';
+
 type ScreenName = 'start' | 'game' | 'settings' | 'cover';
 
 export class App {
@@ -47,7 +50,9 @@ export class App {
     });
     this.startStrip.setAttribute('aria-label', stripLabel());
     requireElement('report-period', HTMLTableCellElement).textContent = currentWeekLabel(new Date());
-    window.addEventListener('resize', () => this.paintStartStrip());
+    const startResize = new ResizeObserver(() => this.paintStartStrip());
+    startResize.observe(this.startStrip);
+    startResize.observe(this.startPreview);
     new HideMode({ hide: () => this.cover(), reveal: () => this.uncover() });
     this.applySettings();
     this.show('start');
@@ -81,7 +86,9 @@ export class App {
       return;
     }
     paintEvolutionStrip(this.startStrip, () => null);
-    if (this.startPreview.clientHeight > 0) {
+    const fits = this.startPreview.clientHeight >= MIN_PREVIEW_HEIGHT;
+    this.startPreview.classList.toggle(EMPTY_PREVIEW_CLASS, !fits);
+    if (fits) {
       paintStartPreview(this.startPreview);
     }
   }
