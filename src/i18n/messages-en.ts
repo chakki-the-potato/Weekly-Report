@@ -84,10 +84,8 @@ export const en: Readonly<Record<keyof typeof ko, string>> = {
   imageNotImage: 'Choose an image file such as a JPG or PNG.',
   imageUnreadable: 'The file is damaged or in a format this browser does not support.',
   storageFull: 'Browser storage is full. Remove a few photos and try again.',
-  shareCopyAria: 'Copy site link',
   shareTitle: 'Share',
-  shareSheetAria: 'Share with another app',
-  shareCopied: 'Link copied.',
-  shareCopyFailed: "Couldn't copy the link. Copy it from the address bar instead.",
-  shareSheetFailed: "Couldn't open the share sheet. Use the copy link button instead.",
+  shareCopied: 'Link copied',
+  shareCopyFailed: 'Copy failed',
+  shareSheetFailed: 'Share failed',
 };

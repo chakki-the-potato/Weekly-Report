@@ -6,18 +6,17 @@ const STATUS_DURATION_MS = 2500;
 const SHARE_CANCELLED = 'AbortError';
 
 export class ShareActions {
-  private readonly status: HTMLParagraphElement = requireElement('share-status', HTMLParagraphElement);
+  private readonly button: HTMLButtonElement = requireElement('start-share', HTMLButtonElement);
   private statusTimer: number | undefined;
 
   constructor() {
-    requireElement('share-copy', HTMLButtonElement).addEventListener('click', () => {
-      void this.copyLink();
+    this.button.addEventListener('click', () => {
+      void this.share();
     });
-    const sheetButton = requireElement('share-sheet', HTMLButtonElement);
-    sheetButton.hidden = typeof navigator.share !== 'function';
-    sheetButton.addEventListener('click', () => {
-      void this.openShareSheet();
-    });
+  }
+
+  private share(): Promise<void> {
+    return typeof navigator.share === 'function' ? this.openShareSheet() : this.copyLink();
   }
 
   private async copyLink(): Promise<void> {
@@ -51,9 +50,9 @@ export class ShareActions {
 
   private announce(message: string): void {
     window.clearTimeout(this.statusTimer);
-    this.status.textContent = message;
+    this.button.textContent = message;
     this.statusTimer = window.setTimeout(() => {
-      this.status.textContent = '';
+      this.button.textContent = t('shareTitle');
     }, STATUS_DURATION_MS);
   }
 }

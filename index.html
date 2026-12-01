@@ -90,28 +90,11 @@
           <canvas id="start-preview" class="start__preview" aria-hidden="true"></canvas>
           <div class="start__actions">
             <button id="start-play" class="button button--primary button--wide" type="button" data-i18n="startPlay"></button>
-            <button id="start-setting" class="button button--wide" type="button" data-i18n="startSettings"></button>
-          </div>
-          <section class="start__section" aria-labelledby="start-share-title">
-            <h2 id="start-share-title" class="start__label" data-i18n="shareTitle"></h2>
-            <div class="start__share">
-              <button id="share-copy" class="button button--icon" type="button" data-i18n-aria-label="shareCopyAria">
-                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"></path>
-                  <path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"></path>
-                </svg>
-              </button>
-              <button id="share-sheet" class="button button--icon" type="button" data-i18n-aria-label="shareSheetAria">
-                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="18" cy="5" r="3"></circle>
-                  <circle cx="6" cy="12" r="3"></circle>
-                  <circle cx="18" cy="19" r="3"></circle>
-                  <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path>
-                </svg>
-              </button>
-              <p id="share-status" class="start__share-status" role="status"></p>
+            <div class="start__row">
+              <button id="start-setting" class="button button--wide" type="button" data-i18n="startSettings"></button>
+              <button id="start-share" class="button button--wide" type="button" aria-live="polite" data-i18n="shareTitle"></button>
             </div>
-          </section>
+          </div>
         </div>
       </section>
 
