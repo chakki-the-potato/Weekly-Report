@@ -17,8 +17,21 @@ function hasOpenDialog(): boolean {
 export class HideMode {
   private hidden = false;
 
-  constructor(private readonly host: HideModeHost) {
+  constructor(
+    private readonly host: HideModeHost,
+    tapTarget: HTMLElement,
+  ) {
     window.addEventListener('keydown', this.onKeyDown);
+    tapTarget.addEventListener('click', this.onTap);
+  }
+
+  private toggle(): void {
+    this.hidden = !this.hidden;
+    if (this.hidden) {
+      this.host.hide();
+    } else {
+      this.host.reveal();
+    }
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
@@ -26,11 +39,12 @@ export class HideMode {
       return;
     }
     event.preventDefault();
-    this.hidden = !this.hidden;
-    if (this.hidden) {
-      this.host.hide();
-    } else {
-      this.host.reveal();
+    this.toggle();
+  };
+
+  private readonly onTap = (): void => {
+    if (!hasOpenDialog()) {
+      this.toggle();
     }
   };
 }

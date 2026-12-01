@@ -54,7 +54,10 @@ export class App {
     const startResize = new ResizeObserver(() => this.paintStartStrip());
     startResize.observe(this.startStrip);
     startResize.observe(this.startPreview);
-    new HideMode({ hide: () => this.cover(), reveal: () => this.uncover() });
+    new HideMode(
+      { hide: () => this.cover(), reveal: () => this.uncover() },
+      requireElement('appbar', HTMLElement),
+    );
     this.applySettings();
     this.show('start');
   }
