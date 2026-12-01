@@ -8,8 +8,6 @@ Play it at [weekmemo.com](https://weekmemo.com).
 
 The page opens as an ordinary report document. The game sits in a small panel beside it, and one key press swaps that panel for a bar chart.
 
-> The in-app text is Korean for now.
-
 ## How to play
 
 1. Grab one of the three fruits in the tray and move it where you want.
@@ -25,6 +23,7 @@ The page opens as an ordinary report document. The game sits in a small panel be
 - Rename the game. The browser tab title changes with it.
 - Set your own background image.
 - Put your own photos on the pieces, with a built-in cropper.
+- English and Korean. It follows your system language, and you can switch in settings.
 - Settings and best score stay in your browser. Nothing is uploaded.
 
 ## Run it locally
