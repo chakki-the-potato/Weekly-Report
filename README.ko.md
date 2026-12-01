@@ -10,7 +10,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-5b6fd6?style=for-the-badge)](LICENSE)
 
 <a href="https://weekmemo.com">
-  <img src="docs/images/ko-game.png" alt="왼쪽에는 보고서 문서, 오른쪽 칸에는 과일 합치기 게임이 있는 화면" width="860" />
+  <img src="docs/images/ko-demo.gif" alt="보고서 문서 옆에서 과일 합치기 게임을 하다가 키 하나로 막대 차트로 바꾸고, 다시 돌아와 이어서 하는 모습" width="860" />
 </a>
 
 </div>

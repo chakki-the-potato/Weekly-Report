@@ -10,7 +10,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-5b6fd6?style=for-the-badge)](LICENSE)
 
 <a href="https://weekmemo.com">
-  <img src="docs/images/en-game.png" alt="A report document on the left and the fruit merge game in a panel on the right" width="860" />
+  <img src="docs/images/en-demo.gif" alt="Playing the fruit merge game beside a report document, switching to a bar chart with one key, then switching back and playing on" width="860" />
 </a>
 
 </div>
