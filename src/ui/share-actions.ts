@@ -4,6 +4,7 @@ import { requireElement } from './dom';
 const SITE_URL = 'https://weekmemo.com/';
 const STATUS_DURATION_MS = 2500;
 const SHARE_CANCELLED = 'AbortError';
+const TOUCH_DEVICE_QUERY = '(pointer: coarse)';
 
 export class ShareActions {
   private readonly button: HTMLButtonElement = requireElement('start-share', HTMLButtonElement);
@@ -16,7 +17,8 @@ export class ShareActions {
   }
 
   private share(): Promise<void> {
-    return typeof navigator.share === 'function' ? this.openShareSheet() : this.copyLink();
+    const touchDevice = window.matchMedia(TOUCH_DEVICE_QUERY).matches;
+    return touchDevice && typeof navigator.share === 'function' ? this.openShareSheet() : this.copyLink();
   }
 
   private async copyLink(): Promise<void> {
