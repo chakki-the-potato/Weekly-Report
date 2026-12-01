@@ -63,3 +63,7 @@ tests/       게임 규칙 테스트
 ## 기술
 
 TypeScript, Vite, Vitest를 씁니다. 실행에 필요한 외부 라이브러리는 없습니다. 사이트는 Cloudflare Workers에서 정적 파일로 제공됩니다.
+
+## 라이선스
+
+[MIT](LICENSE)

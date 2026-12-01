@@ -63,3 +63,7 @@ tests/       tests for the game rules
 ## Tech
 
 TypeScript, Vite and Vitest. No runtime dependencies. The site is served as static files on Cloudflare Workers.
+
+## License
+
+[MIT](LICENSE)
