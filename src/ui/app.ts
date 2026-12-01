@@ -11,6 +11,7 @@ import { renderReport } from './report-document';
 import { GameScreen } from './game-screen';
 import { HideMode } from './hide-mode';
 import { SettingsScreen } from './settings-screen';
+import { ShareActions } from './share-actions';
 
 const MIN_PREVIEW_HEIGHT = 60;
 const EMPTY_PREVIEW_CLASS = 'start__preview--empty';
@@ -59,6 +60,7 @@ export class App {
       { hide: () => this.cover(), reveal: () => this.uncover() },
       requireElement('appbar', HTMLElement),
     );
+    new ShareActions();
     setLocale(loadLocale());
     this.applyLocale();
     this.show('start');

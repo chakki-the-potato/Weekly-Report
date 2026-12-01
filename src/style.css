@@ -588,6 +588,26 @@ input {
   gap: 10px;
 }
 
+.start__share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.button--icon {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--muted);
+}
+
+.start__share-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .game {
   width: var(--board-width);
   overflow: hidden;
