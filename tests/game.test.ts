@@ -288,6 +288,47 @@ describe('Game', () => {
     expect(Math.abs(neighbor.x - neighborStartX)).toBeGreaterThan(1);
   });
 
+  it('drops a released piece straight down instead of letting the tray shove it sideways', () => {
+    const { game } = createGame([5, 5, 4, 5, 3]);
+    const anchor = slotAnchor(1, BOARD);
+    expect(game.grabAt(anchor.x, anchor.y)).toBe(true);
+    const droppedId = game.grabbedId;
+    game.releaseGrab();
+    const dropped = game.blobs.find((blob: Blob) => blob.id === droppedId);
+    expect(dropped).toBeDefined();
+    if (dropped === undefined) {
+      return;
+    }
+    const startX = dropped.x;
+    let widestDrift = 0;
+    for (let frame = 0; frame < 60; frame += 1) {
+      game.update(FRAME_SECONDS);
+      widestDrift = Math.max(widestDrift, Math.abs(dropped.x - startX));
+    }
+    expect(widestDrift).toBeLessThan(1);
+    expect(dropped.y).toBeGreaterThan(QUEUE_ZONE_BOTTOM);
+  });
+
+  it('merges equal blobs whose drawn shapes touch even when their centers are apart', () => {
+    const { game, recorder } = createGame([1, 2, 3, 4, 5]);
+    dropFirstSlotAt(game, 100);
+    advance(game, 4);
+    const settled = game.blobs.filter((blob: Blob) => blob.mode === 'free');
+    expect(settled).toHaveLength(1);
+    const twin: Blob = {
+      ...settled[0],
+      id: 9999,
+      x: settled[0].x + settled[0].radius * 2.2,
+      prevX: settled[0].x + settled[0].radius * 2.2,
+      rim: new Float32Array(settled[0].rim.length).fill(settled[0].radius * 1.2),
+      rimVelocity: new Float32Array(settled[0].rim.length),
+    };
+    settled[0].rim.fill(settled[0].radius * 1.2);
+    (game.blobs as Blob[]).push(twin);
+    game.update(FRAME_SECONDS);
+    expect(recorder.scores.at(-1)).toBe(4);
+  });
+
   it('slides down a side wall instead of sticking to it', () => {
     const { game } = createGame();
     dropFirstSlotAt(game, 0);

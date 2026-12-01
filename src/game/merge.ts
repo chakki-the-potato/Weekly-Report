@@ -1,6 +1,23 @@
-import type { Blob } from './blob';
+import { RIM_POINTS, type Blob } from './blob';
 
-const MERGE_REACH = 1;
+const TOUCH_GAP = 5;
+
+function reachToward(blob: Blob, directionX: number, directionY: number): number {
+  const turn = Math.atan2(directionY, directionX) / (Math.PI * 2);
+  const index = (Math.round(turn * RIM_POINTS) + RIM_POINTS) % RIM_POINTS;
+  return blob.rim[index];
+}
+
+function touches(first: Blob, second: Blob): boolean {
+  const deltaX = second.x - first.x;
+  const deltaY = second.y - first.y;
+  const distance = Math.hypot(deltaX, deltaY);
+  if (distance < first.radius + second.radius) {
+    return true;
+  }
+  const drawnReach = reachToward(first, deltaX, deltaY) + reachToward(second, -deltaX, -deltaY);
+  return distance < drawnReach + TOUCH_GAP;
+}
 
 export interface MergePair {
   readonly first: Blob;
@@ -20,8 +37,7 @@ export function findMergePairs(blobs: readonly Blob[]): MergePair[] {
       if (taken.has(second.id) || second.level !== first.level) {
         continue;
       }
-      const distance = Math.hypot(second.x - first.x, second.y - first.y);
-      if (distance < (first.radius + second.radius) * MERGE_REACH) {
+      if (touches(first, second)) {
         taken.add(first.id);
         taken.add(second.id);
         pairs.push({ first, second });

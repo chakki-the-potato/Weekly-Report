@@ -98,10 +98,18 @@ function separate(first: Blob, second: Blob): void {
     supported.add(first.y < second.y ? first : second);
   }
   const push = ((rest - distance) * CONTACT_STIFFNESS) / distance / weightSum;
-  first.x -= deltaX * push * weightFirst;
-  first.y -= deltaY * push * weightFirst;
-  second.x += deltaX * push * weightSecond;
-  second.y += deltaY * push * weightSecond;
+  const leavingTray = (first.mode === 'free') !== (second.mode === 'free');
+  nudge(first, -deltaX * push * weightFirst, -deltaY * push * weightFirst, leavingTray);
+  nudge(second, deltaX * push * weightSecond, deltaY * push * weightSecond, leavingTray);
+}
+
+function nudge(blob: Blob, moveX: number, moveY: number, leavingTray: boolean): void {
+  if (leavingTray && blob.mode === 'free') {
+    blob.y += Math.max(moveY, 0);
+    return;
+  }
+  blob.x += moveX;
+  blob.y += moveY;
 }
 
 function contain(blob: Blob, bounds: Bounds): void {
