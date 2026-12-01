@@ -508,6 +508,14 @@ input {
   gap: 28px;
 }
 
+@media (max-width: 1039px) {
+  .start {
+    height: auto;
+    min-height: var(--panel-height);
+    overflow-y: visible;
+  }
+}
+
 .start__section {
   display: flex;
   flex-direction: column;
