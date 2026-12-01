@@ -21,10 +21,6 @@ The page opens as an ordinary report document. The game sits in a small panel be
 
 Press the space bar and the game turns into a bar chart. Press it again and you are back where you left off.
 
-<div align="center">
-  <img src="docs/images/en-chart.png" alt="The same page with the game panel replaced by a bar chart" width="860" />
-</div>
-
 ## How to play
 
 1. Grab one of the three fruits in the tray and move it where you want.
