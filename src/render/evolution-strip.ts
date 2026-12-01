@@ -8,11 +8,11 @@ const MIN_RADIUS = 9;
 const MAX_RADIUS = 16;
 const SIDE_PADDING = 6;
 
-export function stripLabel(): string {
+export function stripValues(): string {
   const values = Array.from({ length: STRIP_LEVELS }, (_: unknown, index: number) =>
     formatValue(valueOf(index + 1)),
   );
-  return `합쳐지는 순서: ${values.join(', ')}`;
+  return values.join(', ');
 }
 
 export function paintEvolutionStrip(canvas: HTMLCanvasElement, imageOf: ImageLookup): void {

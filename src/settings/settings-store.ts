@@ -7,12 +7,13 @@ export interface Settings {
   readonly best: number;
 }
 
-export const DEFAULT_NAME = '주간보고서';
+export const DEFAULT_NAME = '';
 export const MAX_NAME_LENGTH = 30;
 export const MAX_PHOTOS = 12;
 
 const STORAGE_KEY = 'weekly-report.settings.v1';
 const QUOTA_ERROR_NAME = 'QuotaExceededError';
+const LEGACY_DEFAULT_NAME = '주간보고서';
 
 export const DEFAULT_SETTINGS: Settings = {
   name: DEFAULT_NAME,
@@ -23,7 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export class StorageFullError extends Error {
   constructor() {
-    super('브라우저 저장 공간이 가득 찼습니다. 등록한 사진을 몇 장 지운 뒤 다시 시도하세요.');
+    super('Browser storage is full. Remove some photos and try again.');
     this.name = 'StorageFullError';
   }
 }
@@ -47,7 +48,7 @@ function parseSettings(value: unknown): Settings | null {
     return null;
   }
   return {
-    name: record.name,
+    name: record.name === LEGACY_DEFAULT_NAME ? DEFAULT_NAME : record.name,
     background: record.background,
     photos: photos.filter((photo: PhotoEntry | null): photo is PhotoEntry => photo !== null),
     best: record.best,
@@ -55,8 +56,7 @@ function parseSettings(value: unknown): Settings | null {
 }
 
 export function normalizeName(input: string): string {
-  const trimmed = input.trim().slice(0, MAX_NAME_LENGTH);
-  return trimmed.length === 0 ? DEFAULT_NAME : trimmed;
+  return input.trim().slice(0, MAX_NAME_LENGTH);
 }
 
 export function loadSettings(): Settings {

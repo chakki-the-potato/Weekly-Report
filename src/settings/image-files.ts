@@ -4,22 +4,27 @@ const PHOTO_SOURCE_MAX_SIDE = 1024;
 const JPEG_QUALITY = 0.82;
 const IMAGE_TYPE_PREFIX = 'image/';
 
+export type ImageFileProblem = 'notImage' | 'unreadable';
+
 export class ImageFileError extends Error {
-  constructor(fileName: string, reason: string) {
-    super(`"${fileName}" 파일을 사진으로 쓸 수 없습니다. ${reason}`);
+  constructor(
+    readonly fileName: string,
+    readonly problem: ImageFileProblem,
+  ) {
+    super(`Cannot use "${fileName}" as a photo (${problem}).`);
     this.name = 'ImageFileError';
   }
 }
 
 export async function decodeImage(file: File): Promise<ImageBitmap> {
   if (!file.type.startsWith(IMAGE_TYPE_PREFIX)) {
-    throw new ImageFileError(file.name, 'JPG나 PNG 같은 그림 파일을 골라 주세요.');
+    throw new ImageFileError(file.name, 'notImage');
   }
   try {
     return await createImageBitmap(file);
   } catch (error) {
     if (error instanceof DOMException) {
-      throw new ImageFileError(file.name, '파일이 손상됐거나 브라우저가 지원하지 않는 형식입니다.');
+      throw new ImageFileError(file.name, 'unreadable');
     }
     throw error;
   }

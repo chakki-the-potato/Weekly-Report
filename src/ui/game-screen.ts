@@ -1,6 +1,7 @@
 import { BOARD } from '../game/board';
 import { Game, type MergeEvent } from '../game/game';
 import { assignPhotos } from '../game/photo-assignment';
+import { formatNumber, t } from '../i18n/i18n';
 import { attachPointerControls } from '../input/pointer-controller';
 import { MergeEffects } from '../render/merge-effects';
 import { Renderer } from '../render/renderer';
@@ -9,7 +10,6 @@ import { requireElement } from './dom';
 const MILLISECONDS = 1000;
 const LEAVE_VALUE = 'leave';
 const RECORD_NOTE_CLASS = 'overlay__note--record';
-const NUMBER_LOCALE = 'ko-KR';
 
 export interface GameScreenHost {
   best(): number;
@@ -130,17 +130,17 @@ export class GameScreen {
   }
 
   private showScore(score: number): void {
-    this.scoreOutput.textContent = score.toLocaleString(NUMBER_LOCALE);
-    this.bestOutput.textContent = Math.max(score, this.startingBest).toLocaleString(NUMBER_LOCALE);
+    this.scoreOutput.textContent = formatNumber(score);
+    this.bestOutput.textContent = formatNumber(Math.max(score, this.startingBest));
   }
 
   private showFinished(score: number): void {
     this.isOver = true;
     const isRecord = score > this.startingBest;
-    this.overlayScore.textContent = score.toLocaleString(NUMBER_LOCALE);
+    this.overlayScore.textContent = formatNumber(score);
     this.overlayNote.textContent = isRecord
-      ? '최고 점수를 새로 세웠습니다'
-      : `최고 점수 ${this.startingBest.toLocaleString(NUMBER_LOCALE)}`;
+      ? t('newRecord')
+      : t('bestScore', { score: formatNumber(this.startingBest) });
     this.overlayNote.classList.toggle(RECORD_NOTE_CLASS, isRecord);
     this.overlay.hidden = false;
     this.host.finished(score);

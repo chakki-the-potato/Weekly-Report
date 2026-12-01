@@ -1,10 +1,13 @@
-import { paintEvolutionStrip, stripLabel } from '../render/evolution-strip';
+import { applyDocumentText } from '../i18n/document-text';
+import { currentLocale, formatNumber, setLocale, t } from '../i18n/i18n';
+import { loadLocale, saveLocale, type Locale } from '../i18n/locale';
+import { paintEvolutionStrip, stripValues } from '../render/evolution-strip';
 import { paintStartPreview } from '../render/start-preview';
 import { loadImages } from '../settings/image-files';
 import type { PhotoEntry } from '../settings/photo-entry';
-import { loadSettings, saveSettings, type Settings } from '../settings/settings-store';
+import { DEFAULT_NAME, loadSettings, saveSettings, type Settings } from '../settings/settings-store';
 import { requireElement } from './dom';
-import { currentWeekLabel } from './report-period';
+import { renderReport } from './report-document';
 import { GameScreen } from './game-screen';
 import { HideMode } from './hide-mode';
 import { SettingsScreen } from './settings-screen';
@@ -26,7 +29,6 @@ export class App {
   };
   private readonly title: HTMLHeadingElement = requireElement('start-title', HTMLHeadingElement);
   private readonly appTitle: HTMLSpanElement = requireElement('app-title', HTMLSpanElement);
-  private readonly reportTitle: HTMLHeadingElement = requireElement('report-title', HTMLHeadingElement);
   private readonly best: HTMLParagraphElement = requireElement('start-best', HTMLParagraphElement);
   private readonly startStrip: HTMLCanvasElement = requireElement('start-strip', HTMLCanvasElement);
   private readonly startPreview: HTMLCanvasElement = requireElement('start-preview', HTMLCanvasElement);
@@ -38,6 +40,7 @@ export class App {
   private readonly settingsScreen: SettingsScreen = new SettingsScreen({
     current: () => this.settings,
     commit: (next: Settings) => this.commit(next),
+    changeLocale: (locale: Locale) => this.changeLocale(locale),
     back: () => this.show('start'),
   });
 
@@ -49,8 +52,6 @@ export class App {
       this.settingsScreen.refresh();
       this.show('settings');
     });
-    this.startStrip.setAttribute('aria-label', stripLabel());
-    requireElement('report-period', HTMLTableCellElement).textContent = currentWeekLabel(new Date());
     const startResize = new ResizeObserver(() => this.paintStartStrip());
     startResize.observe(this.startStrip);
     startResize.observe(this.startPreview);
@@ -58,7 +59,8 @@ export class App {
       { hide: () => this.cover(), reveal: () => this.uncover() },
       requireElement('appbar', HTMLElement),
     );
-    this.applySettings();
+    setLocale(loadLocale());
+    this.applyLocale();
     this.show('start');
   }
 
@@ -115,13 +117,26 @@ export class App {
     }
   }
 
+  private changeLocale(locale: Locale): void {
+    saveLocale(locale);
+    setLocale(locale);
+    this.applyLocale();
+  }
+
+  private applyLocale(): void {
+    applyDocumentText();
+    this.startStrip.setAttribute('aria-label', t('mergeOrderAria', { values: stripValues() }));
+    this.applySettings();
+  }
+
   private applySettings(): void {
-    document.title = this.settings.name;
-    this.title.textContent = this.settings.name;
-    this.appTitle.textContent = this.settings.name;
-    this.reportTitle.textContent = this.settings.name;
+    const name = this.settings.name === DEFAULT_NAME ? t('defaultName') : this.settings.name;
+    document.title = name;
+    this.title.textContent = name;
+    this.appTitle.textContent = name;
+    renderReport(currentLocale(), name, new Date());
     this.best.hidden = this.settings.best === 0;
-    this.best.textContent = `최고 점수 ${this.settings.best.toLocaleString('ko-KR')}`;
+    this.best.textContent = t('bestScore', { score: formatNumber(this.settings.best) });
     document.body.style.backgroundImage =
       this.settings.background === null ? '' : `url("${this.settings.background}")`;
   }

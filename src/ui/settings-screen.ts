@@ -1,4 +1,7 @@
-import { ImageFileError, toBackgroundDataUrl } from '../settings/image-files';
+import { currentLocale, t } from '../i18n/i18n';
+import { isLocale, type Locale } from '../i18n/locale';
+import type { MessageKey } from '../i18n/messages';
+import { ImageFileError, toBackgroundDataUrl, type ImageFileProblem } from '../settings/image-files';
 import type { PhotoEntry } from '../settings/photo-entry';
 import {
   MAX_PHOTOS,
@@ -11,15 +14,24 @@ import { PhotoCropper } from './photo-cropper';
 import { createPhotoFromFile, editPhoto } from './photo-editing';
 
 const FILLED_PREVIEW_CLASS = 'background-preview--filled';
+const IMAGE_PROBLEM_KEYS: Readonly<Record<ImageFileProblem, MessageKey>> = {
+  notImage: 'imageNotImage',
+  unreadable: 'imageUnreadable',
+};
 
 export interface SettingsHost {
   current(): Settings;
   commit(next: Settings): void;
+  changeLocale(locale: Locale): void;
   back(): void;
 }
 
 export class SettingsScreen {
   private readonly nameInput: HTMLInputElement = requireElement('settings-name', HTMLInputElement);
+  private readonly languageSelect: HTMLSelectElement = requireElement(
+    'settings-language',
+    HTMLSelectElement,
+  );
   private readonly preview: HTMLDivElement = requireElement(
     'settings-background-preview',
     HTMLDivElement,
@@ -47,6 +59,7 @@ export class SettingsScreen {
     this.nameInput.addEventListener('change', () =>
       this.apply({ ...host.current(), name: normalizeName(this.nameInput.value) }),
     );
+    this.languageSelect.addEventListener('change', () => this.chooseLanguage());
     this.backgroundFile.addEventListener('change', () => {
       void this.run(() => this.chooseBackground());
     });
@@ -58,6 +71,7 @@ export class SettingsScreen {
   refresh(): void {
     const settings = this.host.current();
     this.nameInput.value = settings.name;
+    this.languageSelect.value = currentLocale();
     this.preview.style.backgroundImage =
       settings.background === null ? '' : `url("${settings.background}")`;
     this.preview.classList.toggle(FILLED_PREVIEW_CLASS, settings.background !== null);
@@ -72,7 +86,7 @@ export class SettingsScreen {
     const edit = document.createElement('button');
     edit.type = 'button';
     edit.className = 'photos__edit';
-    edit.setAttribute('aria-label', `넣은 사진 ${index + 1} 위치 다시 맞추기`);
+    edit.setAttribute('aria-label', t('photoEditAria', { index: index + 1 }));
     edit.addEventListener('click', () => {
       void this.run(() => this.reeditPhoto(index));
     });
@@ -84,7 +98,7 @@ export class SettingsScreen {
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'photos__remove';
-    remove.setAttribute('aria-label', `넣은 사진 ${index + 1} 지우기`);
+    remove.setAttribute('aria-label', t('photoRemoveAria', { index: index + 1 }));
     const mark = document.createElement('span');
     mark.className = 'photos__remove-mark';
     mark.setAttribute('aria-hidden', 'true');
@@ -99,6 +113,16 @@ export class SettingsScreen {
     });
     item.append(edit, remove);
     return item;
+  }
+
+  private chooseLanguage(): void {
+    const locale = this.languageSelect.value;
+    if (!isLocale(locale)) {
+      throw new Error(`Unknown language "${locale}". Check the options of #settings-language in index.html.`);
+    }
+    this.clearError();
+    this.host.changeLocale(locale);
+    this.refresh();
   }
 
   private async chooseBackground(): Promise<void> {
@@ -116,7 +140,7 @@ export class SettingsScreen {
     this.photoFile.value = '';
     const room = MAX_PHOTOS - this.host.current().photos.length;
     if (files.length > room) {
-      this.showError(`사진은 ${MAX_PHOTOS}장까지 넣을 수 있습니다. 지금은 ${room}장 더 넣을 수 있습니다.`);
+      this.showError(t('tooManyPhotos', { max: MAX_PHOTOS, room }));
       return;
     }
     for (const file of files) {
@@ -150,7 +174,7 @@ export class SettingsScreen {
       this.host.commit(next);
     } catch (error) {
       if (error instanceof StorageFullError) {
-        this.showError(error.message);
+        this.showError(t('storageFull'));
       } else {
         throw error;
       }
@@ -164,7 +188,7 @@ export class SettingsScreen {
       await action();
     } catch (error) {
       if (error instanceof ImageFileError) {
-        this.showError(error.message);
+        this.showError(`${t('imageFileUnusable', { file: error.fileName })} ${t(IMAGE_PROBLEM_KEYS[error.problem])}`);
         return;
       }
       throw error;
