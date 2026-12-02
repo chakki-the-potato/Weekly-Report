@@ -92,10 +92,33 @@
             <button id="start-play" class="button button--primary button--wide" type="button" data-i18n="startPlay"></button>
             <div class="start__row">
               <button id="start-setting" class="button button--wide" type="button" data-i18n="startSettings"></button>
-              <button id="start-share" class="button button--wide" type="button" aria-live="polite" data-i18n="shareTitle"></button>
+              <button id="start-share" class="button button--wide" type="button" data-i18n="shareTitle"></button>
             </div>
           </div>
         </div>
+
+        <dialog id="share-dialog" class="dialog share" aria-labelledby="share-dialog-title">
+          <div class="dialog__body">
+            <div class="share__header">
+              <p id="share-dialog-title" class="dialog__title" data-i18n="shareDialogTitle"></p>
+              <button id="share-close" class="button button--quiet" type="button" data-i18n-aria-label="shareClose">×</button>
+            </div>
+            <div class="share__preview">
+              <img class="share__image" src="/og.png" width="1200" height="630" alt="" />
+              <div class="share__caption">
+                <p class="share__text" data-i18n="shareText"></p>
+                <p class="share__url">https://weekmemo.com/</p>
+              </div>
+            </div>
+            <button id="share-sheet" class="button button--primary button--wide" type="button" data-i18n="shareSheet"></button>
+            <div class="share__grid">
+              <a id="share-x" class="button" target="_blank" rel="noopener noreferrer" data-i18n="shareToX"></a>
+              <a id="share-threads" class="button" target="_blank" rel="noopener noreferrer" data-i18n="shareToThreads"></a>
+              <button id="share-copy" class="button" type="button" aria-live="polite" data-i18n="shareCopy"></button>
+              <a id="share-save" class="button" href="/og.png" download="weekmemo.png" data-i18n="shareSaveImage"></a>
+            </div>
+          </div>
+        </dialog>
       </section>
 
       <section id="screen-game" class="screen" hidden>

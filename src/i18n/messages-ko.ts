@@ -86,4 +86,12 @@ export const ko = {
   shareCopied: '복사했습니다',
   shareCopyFailed: '복사 실패',
   shareSheetFailed: '공유 실패',
+  shareDialogTitle: '주간보고서 공유하기',
+  shareClose: '닫기',
+  shareText: '이번 주 주요 성과와 다음 주 계획을 정리한 주간 업무 보고서',
+  shareSheet: '다른 앱으로 공유',
+  shareToX: 'X에 올리기',
+  shareToThreads: '스레드에 올리기',
+  shareCopy: '글과 링크 복사',
+  shareSaveImage: '그림 저장',
 } as const;

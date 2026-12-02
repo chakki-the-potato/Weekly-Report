@@ -1,60 +1,55 @@
 import { t } from '../i18n/i18n';
-import { requireElement } from './dom';
 
 const SITE_URL = 'https://weekmemo.com/';
-const STATUS_DURATION_MS = 2500;
+
 const SHARE_CANCELLED = 'AbortError';
 const TOUCH_DEVICE_QUERY = '(pointer: coarse)';
+const X_INTENT_URL = 'https://x.com/intent/post';
+const THREADS_INTENT_URL = 'https://www.threads.net/intent/post';
 
-export class ShareActions {
-  private readonly button: HTMLButtonElement = requireElement('start-share', HTMLButtonElement);
-  private statusTimer: number | undefined;
+export type ShareSheetResult = 'shared' | 'cancelled' | 'failed';
 
-  constructor() {
-    this.button.addEventListener('click', () => {
-      void this.share();
-    });
-  }
+export function canUseShareSheet(): boolean {
+  return window.matchMedia(TOUCH_DEVICE_QUERY).matches && typeof navigator.share === 'function';
+}
 
-  private share(): Promise<void> {
-    const touchDevice = window.matchMedia(TOUCH_DEVICE_QUERY).matches;
-    return touchDevice && typeof navigator.share === 'function' ? this.openShareSheet() : this.copyLink();
-  }
-
-  private async copyLink(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(SITE_URL);
-    } catch (error) {
-      if (!(error instanceof DOMException)) {
-        throw error;
-      }
-      console.error('share.copy_failed', { url: SITE_URL, reason: error.name, detail: error.message });
-      this.announce(t('shareCopyFailed'));
-      return;
+export async function copyTextAndLink(): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(`${t('shareText')}\n${SITE_URL}`);
+  } catch (error) {
+    if (!(error instanceof DOMException)) {
+      throw error;
     }
-    this.announce(t('shareCopied'));
+    console.error('share.copy_failed', { url: SITE_URL, reason: error.name, detail: error.message });
+    return false;
   }
+  return true;
+}
 
-  private async openShareSheet(): Promise<void> {
-    try {
-      await navigator.share({ title: t('defaultName'), url: SITE_URL });
-    } catch (error) {
-      if (!(error instanceof DOMException)) {
-        throw error;
-      }
-      if (error.name === SHARE_CANCELLED) {
-        return;
-      }
-      console.error('share.sheet_failed', { url: SITE_URL, reason: error.name, detail: error.message });
-      this.announce(t('shareSheetFailed'));
+export async function openShareSheet(): Promise<ShareSheetResult> {
+  try {
+    await navigator.share({ title: t('defaultName'), text: t('shareText'), url: SITE_URL });
+  } catch (error) {
+    if (!(error instanceof DOMException)) {
+      throw error;
     }
+    if (error.name === SHARE_CANCELLED) {
+      return 'cancelled';
+    }
+    console.error('share.sheet_failed', { url: SITE_URL, reason: error.name, detail: error.message });
+    return 'failed';
   }
+  return 'shared';
+}
 
-  private announce(message: string): void {
-    window.clearTimeout(this.statusTimer);
-    this.button.textContent = message;
-    this.statusTimer = window.setTimeout(() => {
-      this.button.textContent = t('shareTitle');
-    }, STATUS_DURATION_MS);
-  }
+export function xIntentUrl(): string {
+  const url = new URL(X_INTENT_URL);
+  url.search = new URLSearchParams({ text: t('shareText'), url: SITE_URL }).toString();
+  return url.toString();
+}
+
+export function threadsIntentUrl(): string {
+  const url = new URL(THREADS_INTENT_URL);
+  url.search = new URLSearchParams({ text: `${t('shareText')}\n${SITE_URL}` }).toString();
+  return url.toString();
 }
