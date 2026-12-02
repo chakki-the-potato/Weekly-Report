@@ -1,9 +1,14 @@
 import { t } from '../i18n/i18n';
 import type { MessageKey } from '../i18n/messages';
+import { challengeUrl } from './challenge-link';
 import { requireElement } from './dom';
-import { canUseShareSheet, copyTextAndLink, openShareSheet, threadsIntentUrl, xIntentUrl } from './share-actions';
+import { renderScoreCard } from './score-card';
+import { canUseShareSheet, copyTextAndLink, openShareSheet, shareText, threadsIntentUrl, xIntentUrl } from './share-actions';
 
 const STATUS_DURATION_MS = 2500;
+const DEFAULT_IMAGE = '/og.png';
+const DEFAULT_IMAGE_NAME = 'weekmemo.png';
+const SCORE_IMAGE_NAME = 'weekmemo-score.png';
 
 interface StatusLabel {
   readonly element: HTMLButtonElement;
@@ -17,11 +22,18 @@ export class ShareDialog {
   private readonly copyButton: HTMLButtonElement = requireElement('share-copy', HTMLButtonElement);
   private readonly xLink: HTMLAnchorElement = requireElement('share-x', HTMLAnchorElement);
   private readonly threadsLink: HTMLAnchorElement = requireElement('share-threads', HTMLAnchorElement);
+  private readonly saveLink: HTMLAnchorElement = requireElement('share-save', HTMLAnchorElement);
+  private readonly image: HTMLImageElement = requireElement('share-image', HTMLImageElement);
+  private readonly text: HTMLParagraphElement = requireElement('share-text', HTMLParagraphElement);
+  private readonly url: HTMLParagraphElement = requireElement('share-url', HTMLParagraphElement);
   private readonly sheetStatus: StatusLabel = { element: this.sheetButton, restoreKey: 'shareSheet', timer: undefined };
   private readonly copyStatus: StatusLabel = { element: this.copyButton, restoreKey: 'shareCopy', timer: undefined };
+  private score = 0;
+  private cardUrl: string | null = null;
+  private cardRequest = 0;
 
-  constructor() {
-    requireElement('start-share', HTMLButtonElement).addEventListener('click', () => this.open());
+  constructor(best: () => number) {
+    requireElement('start-share', HTMLButtonElement).addEventListener('click', () => this.open(best()));
     requireElement('share-close', HTMLButtonElement).addEventListener('click', () => this.dialog.close());
     this.dialog.addEventListener('click', (event: MouseEvent) => {
       if (event.target === this.dialog) {
@@ -31,6 +43,7 @@ export class ShareDialog {
     this.dialog.addEventListener('close', () => {
       this.resetStatus(this.sheetStatus);
       this.resetStatus(this.copyStatus);
+      this.releaseCard();
     });
     this.sheetButton.addEventListener('click', () => {
       void this.shareViaSheet();
@@ -40,20 +53,62 @@ export class ShareDialog {
     });
   }
 
-  private open(): void {
+  open(score: number): void {
+    this.releaseCard();
+    this.score = score;
     this.sheetButton.hidden = !canUseShareSheet();
-    this.xLink.href = xIntentUrl();
-    this.threadsLink.href = threadsIntentUrl();
+    this.xLink.href = xIntentUrl(score);
+    this.threadsLink.href = threadsIntentUrl(score);
+    this.text.textContent = shareText(score);
+    this.url.textContent = challengeUrl(score);
+    if (score > 0) {
+      this.image.removeAttribute('src');
+      this.saveLink.removeAttribute('href');
+      this.saveLink.download = SCORE_IMAGE_NAME;
+      void this.showCard(score);
+    } else {
+      this.image.src = DEFAULT_IMAGE;
+      this.saveLink.href = DEFAULT_IMAGE;
+      this.saveLink.download = DEFAULT_IMAGE_NAME;
+    }
     this.dialog.showModal();
   }
 
+  private async showCard(score: number): Promise<void> {
+    const request = this.cardRequest;
+    let blob: Blob;
+    try {
+      blob = await renderScoreCard(score);
+    } catch (error) {
+      if (!(error instanceof Error)) {
+        throw error;
+      }
+      console.error('share.card_failed', { score, reason: error.name, detail: error.message });
+      return;
+    }
+    if (request !== this.cardRequest) {
+      return;
+    }
+    this.cardUrl = URL.createObjectURL(blob);
+    this.image.src = this.cardUrl;
+    this.saveLink.href = this.cardUrl;
+  }
+
+  private releaseCard(): void {
+    this.cardRequest += 1;
+    if (this.cardUrl !== null) {
+      URL.revokeObjectURL(this.cardUrl);
+      this.cardUrl = null;
+    }
+  }
+
   private async copy(): Promise<void> {
-    const copied = await copyTextAndLink();
+    const copied = await copyTextAndLink(this.score);
     this.showStatus(this.copyStatus, t(copied ? 'shareCopied' : 'shareCopyFailed'));
   }
 
   private async shareViaSheet(): Promise<void> {
-    const result = await openShareSheet();
+    const result = await openShareSheet(this.score);
     if (result === 'shared') {
       this.dialog.close();
     } else if (result === 'failed') {

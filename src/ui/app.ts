@@ -1,11 +1,13 @@
 import { applyDocumentText } from '../i18n/document-text';
 import { currentLocale, formatNumber, setLocale, t } from '../i18n/i18n';
 import { loadLocale, saveLocale, type Locale } from '../i18n/locale';
+import { rankNameKey, rankOf } from '../game/rank';
 import { paintEvolutionStrip, stripValues } from '../render/evolution-strip';
 import { paintStartPreview } from '../render/start-preview';
 import { loadImages } from '../settings/image-files';
 import type { PhotoEntry } from '../settings/photo-entry';
 import { DEFAULT_NAME, loadSettings, saveSettings, type Settings } from '../settings/settings-store';
+import { readChallengeScore } from './challenge-link';
 import { requireElement } from './dom';
 import { renderReport } from './report-document';
 import { GameScreen } from './game-screen';
@@ -33,10 +35,15 @@ export class App {
   private readonly best: HTMLParagraphElement = requireElement('start-best', HTMLParagraphElement);
   private readonly startStrip: HTMLCanvasElement = requireElement('start-strip', HTMLCanvasElement);
   private readonly startPreview: HTMLCanvasElement = requireElement('start-preview', HTMLCanvasElement);
+  private readonly startChallenge: HTMLParagraphElement = requireElement('start-challenge', HTMLParagraphElement);
+  private readonly challenge: number | null = readChallengeScore(window.location.search);
+  private readonly shareDialog: ShareDialog = new ShareDialog(() => this.settings.best);
   private readonly gameScreen: GameScreen = new GameScreen({
     best: () => this.settings.best,
     exit: () => this.show('start'),
     finished: (score: number) => this.recordScore(score),
+    share: (score: number) => this.shareDialog.open(score),
+    challenge: () => this.challenge,
   });
   private readonly settingsScreen: SettingsScreen = new SettingsScreen({
     current: () => this.settings,
@@ -60,7 +67,6 @@ export class App {
       { hide: () => this.cover(), reveal: () => this.uncover() },
       requireElement('appbar', HTMLElement),
     );
-    new ShareDialog();
     setLocale(loadLocale());
     this.applyLocale();
     this.show('start');
@@ -128,7 +134,18 @@ export class App {
   private applyLocale(): void {
     applyDocumentText();
     this.startStrip.setAttribute('aria-label', t('mergeOrderAria', { values: stripValues() }));
+    this.showChallenge();
     this.applySettings();
+  }
+
+  private showChallenge(): void {
+    this.startChallenge.hidden = this.challenge === null;
+    if (this.challenge !== null) {
+      this.startChallenge.textContent = t('challengeReceived', {
+        score: formatNumber(this.challenge),
+        rank: t(rankNameKey(rankOf(this.challenge))),
+      });
+    }
   }
 
   private applySettings(): void {

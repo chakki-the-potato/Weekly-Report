@@ -590,6 +590,16 @@ input {
   visibility: hidden;
 }
 
+.start__challenge {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .start__actions {
   display: flex;
   flex-direction: column;
@@ -794,7 +804,7 @@ input {
 }
 
 .overlay__note {
-  margin: 0 0 16px;
+  margin: 0 0 8px;
   color: var(--muted);
 }
 
@@ -807,6 +817,46 @@ input {
   width: 100%;
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+
+.overlay__rank {
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.overlay__rank-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.overlay__rank-name {
+  margin: 0;
+  color: var(--accent-strong);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.overlay__rank-next {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.overlay__challenge {
+  margin: 0 0 8px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.overlay__row {
+  display: flex;
   gap: 10px;
 }
 

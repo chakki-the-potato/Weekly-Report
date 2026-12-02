@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Weekly Report</title>
-    <meta name="description" content="Weekly work report covering this week's key results and the plan for next week." />
+    <meta name="description" content="키 하나로 보고서로 변신. A merge game disguised as a weekly work report." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Weekly Report" />
-    <meta property="og:title" content="Weekly Work Report" />
-    <meta property="og:description" content="Weekly work report covering this week's key results and the plan for next week." />
+    <meta property="og:title" content="주간보고서인 척하는 합치기 게임 · Weekly Report" />
+    <meta property="og:description" content="키 하나로 보고서로 변신. A merge game disguised as a weekly work report." />
     <meta property="og:url" content="https://weekmemo.com/" />
     <meta property="og:image" content="https://weekmemo.com/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -88,6 +88,7 @@
             <canvas id="start-strip" class="start__strip" role="img"></canvas>
           </section>
           <canvas id="start-preview" class="start__preview" aria-hidden="true"></canvas>
+          <p id="start-challenge" class="start__challenge" hidden></p>
           <div class="start__actions">
             <button id="start-play" class="button button--primary button--wide" type="button" data-i18n="startPlay"></button>
             <div class="start__row">
@@ -96,29 +97,6 @@
             </div>
           </div>
         </div>
-
-        <dialog id="share-dialog" class="dialog share" aria-labelledby="share-dialog-title">
-          <div class="dialog__body">
-            <div class="share__header">
-              <p id="share-dialog-title" class="dialog__title" data-i18n="shareDialogTitle"></p>
-              <button id="share-close" class="button button--quiet" type="button" data-i18n-aria-label="shareClose">×</button>
-            </div>
-            <div class="share__preview">
-              <img class="share__image" src="/og.png" width="1200" height="630" alt="" />
-              <div class="share__caption">
-                <p class="share__text" data-i18n="shareText"></p>
-                <p class="share__url">https://weekmemo.com/</p>
-              </div>
-            </div>
-            <button id="share-sheet" class="button button--primary button--wide" type="button" data-i18n="shareSheet"></button>
-            <div class="share__grid">
-              <a id="share-x" class="button" target="_blank" rel="noopener noreferrer" data-i18n="shareToX"></a>
-              <a id="share-threads" class="button" target="_blank" rel="noopener noreferrer" data-i18n="shareToThreads"></a>
-              <button id="share-copy" class="button" type="button" aria-live="polite" data-i18n="shareCopy"></button>
-              <a id="share-save" class="button" href="/og.png" download="weekmemo.png" data-i18n="shareSaveImage"></a>
-            </div>
-          </div>
-        </dialog>
       </section>
 
       <section id="screen-game" class="screen" hidden>
@@ -136,9 +114,18 @@
               <p class="overlay__title" data-i18n="gameOver"></p>
               <p id="game-over-score" class="overlay__score"></p>
               <p id="game-over-note" class="overlay__note"></p>
+              <div class="overlay__rank">
+                <p class="overlay__rank-label" data-i18n="rankReviewLabel"></p>
+                <p id="game-over-rank" class="overlay__rank-name"></p>
+                <p id="game-over-next" class="overlay__rank-next"></p>
+              </div>
+              <p id="game-over-challenge" class="overlay__challenge" hidden></p>
               <div class="overlay__actions">
-                <button id="game-retry" class="button button--primary button--wide" type="button" data-i18n="retry"></button>
-                <button id="game-home" class="button button--wide" type="button" data-i18n="backToStart"></button>
+                <button id="game-share" class="button button--primary button--wide" type="button" data-i18n="challengeShare"></button>
+                <div class="overlay__row">
+                  <button id="game-retry" class="button button--wide" type="button" data-i18n="retry"></button>
+                  <button id="game-home" class="button button--wide" type="button" data-i18n="backToStart"></button>
+                </div>
               </div>
             </div>
           </div>
@@ -252,6 +239,29 @@
         </dialog>
       </section>
     </main>
+
+    <dialog id="share-dialog" class="dialog share" aria-labelledby="share-dialog-title">
+      <div class="dialog__body">
+        <div class="share__header">
+          <p id="share-dialog-title" class="dialog__title" data-i18n="shareDialogTitle"></p>
+          <button id="share-close" class="button button--quiet" type="button" data-i18n-aria-label="shareClose">×</button>
+        </div>
+        <div class="share__preview">
+          <img id="share-image" class="share__image" src="/og.png" width="1200" height="630" alt="" />
+          <div class="share__caption">
+            <p id="share-text" class="share__text" data-i18n="shareText"></p>
+            <p id="share-url" class="share__url">https://weekmemo.com/</p>
+          </div>
+        </div>
+        <button id="share-sheet" class="button button--primary button--wide" type="button" data-i18n="shareSheet"></button>
+        <div class="share__grid">
+          <a id="share-x" class="button" target="_blank" rel="noopener noreferrer" data-i18n="shareToX"></a>
+          <a id="share-threads" class="button" target="_blank" rel="noopener noreferrer" data-i18n="shareToThreads"></a>
+          <button id="share-copy" class="button" type="button" aria-live="polite" data-i18n="shareCopy"></button>
+          <a id="share-save" class="button" href="/og.png" download="weekmemo.png" data-i18n="shareSaveImage"></a>
+        </div>
+      </div>
+    </dialog>
 
     <template id="report-ko">
       <article class="page">

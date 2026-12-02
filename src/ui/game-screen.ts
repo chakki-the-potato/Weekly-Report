@@ -1,6 +1,7 @@
 import { BOARD } from '../game/board';
 import { Game, type MergeEvent } from '../game/game';
 import { assignPhotos } from '../game/photo-assignment';
+import { nextRankOf, rankNameKey, rankOf } from '../game/rank';
 import { formatNumber, t } from '../i18n/i18n';
 import { attachPointerControls } from '../input/pointer-controller';
 import { MergeEffects } from '../render/merge-effects';
@@ -15,6 +16,8 @@ export interface GameScreenHost {
   best(): number;
   exit(): void;
   finished(score: number): void;
+  share(score: number): void;
+  challenge(): number | null;
 }
 
 export class GameScreen {
@@ -24,6 +27,9 @@ export class GameScreen {
   private readonly overlay: HTMLDivElement = requireElement('game-over', HTMLDivElement);
   private readonly overlayScore: HTMLParagraphElement = requireElement('game-over-score', HTMLParagraphElement);
   private readonly overlayNote: HTMLParagraphElement = requireElement('game-over-note', HTMLParagraphElement);
+  private readonly overlayRank: HTMLParagraphElement = requireElement('game-over-rank', HTMLParagraphElement);
+  private readonly overlayNext: HTMLParagraphElement = requireElement('game-over-next', HTMLParagraphElement);
+  private readonly overlayChallenge: HTMLParagraphElement = requireElement('game-over-challenge', HTMLParagraphElement);
   private readonly exitDialog: HTMLDialogElement = requireElement('exit-dialog', HTMLDialogElement);
   private readonly renderer: Renderer = new Renderer(this.canvas, BOARD);
   private readonly effects: MergeEffects = new MergeEffects();
@@ -33,6 +39,7 @@ export class GameScreen {
   private frameId: number | null = null;
   private lastTime = 0;
   private startingBest = 0;
+  private finalScore = 0;
   private images: readonly HTMLImageElement[] = [];
   private assignment: Map<number, number> = new Map<number, number>();
 
@@ -40,6 +47,7 @@ export class GameScreen {
     requireElement('game-exit', HTMLButtonElement).addEventListener('click', () => this.requestExit());
     requireElement('game-home', HTMLButtonElement).addEventListener('click', () => this.leave());
     requireElement('game-retry', HTMLButtonElement).addEventListener('click', () => this.start(this.images));
+    requireElement('game-share', HTMLButtonElement).addEventListener('click', () => this.host.share(this.finalScore));
     this.exitDialog.addEventListener('close', () => {
       if (this.exitDialog.returnValue === LEAVE_VALUE) {
         this.leave();
@@ -142,7 +150,31 @@ export class GameScreen {
       ? t('newRecord')
       : t('bestScore', { score: formatNumber(this.startingBest) });
     this.overlayNote.classList.toggle(RECORD_NOTE_CLASS, isRecord);
+    this.finalScore = score;
+    this.showRank(score);
+    this.showChallenge(score);
     this.overlay.hidden = false;
     this.host.finished(score);
+  }
+
+  private showRank(score: number): void {
+    this.overlayRank.textContent = t(rankNameKey(rankOf(score)));
+    const next = nextRankOf(score);
+    this.overlayNext.textContent =
+      next === null
+        ? t('rankTop')
+        : t('rankNext', { rank: t(rankNameKey(next)), score: formatNumber(next.minScore) });
+  }
+
+  private showChallenge(score: number): void {
+    const challenge = this.host.challenge();
+    this.overlayChallenge.hidden = challenge === null;
+    if (challenge === null) {
+      return;
+    }
+    this.overlayChallenge.textContent =
+      score > challenge
+        ? t('challengeWon', { score: formatNumber(challenge) })
+        : t('challengeLost', { gap: formatNumber(challenge - score) });
   }
 }

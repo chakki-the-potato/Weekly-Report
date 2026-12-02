@@ -1,6 +1,6 @@
-import { t } from '../i18n/i18n';
-
-const SITE_URL = 'https://weekmemo.com/';
+import { rankNameKey, rankOf } from '../game/rank';
+import { formatNumber, t } from '../i18n/i18n';
+import { challengeUrl } from './challenge-link';
 
 const SHARE_CANCELLED = 'AbortError';
 const TOUCH_DEVICE_QUERY = '(pointer: coarse)';
@@ -9,26 +9,35 @@ const THREADS_INTENT_URL = 'https://www.threads.net/intent/post';
 
 export type ShareSheetResult = 'shared' | 'cancelled' | 'failed';
 
+export function shareText(score: number): string {
+  if (score <= 0) {
+    return t('shareText');
+  }
+  return t('shareTextScore', { rank: t(rankNameKey(rankOf(score))), score: formatNumber(score) });
+}
+
 export function canUseShareSheet(): boolean {
   return window.matchMedia(TOUCH_DEVICE_QUERY).matches && typeof navigator.share === 'function';
 }
 
-export async function copyTextAndLink(): Promise<boolean> {
+export async function copyTextAndLink(score: number): Promise<boolean> {
+  const url = challengeUrl(score);
   try {
-    await navigator.clipboard.writeText(`${t('shareText')}\n${SITE_URL}`);
+    await navigator.clipboard.writeText(`${shareText(score)}\n${url}`);
   } catch (error) {
     if (!(error instanceof DOMException)) {
       throw error;
     }
-    console.error('share.copy_failed', { url: SITE_URL, reason: error.name, detail: error.message });
+    console.error('share.copy_failed', { url, reason: error.name, detail: error.message });
     return false;
   }
   return true;
 }
 
-export async function openShareSheet(): Promise<ShareSheetResult> {
+export async function openShareSheet(score: number): Promise<ShareSheetResult> {
+  const url = challengeUrl(score);
   try {
-    await navigator.share({ title: t('defaultName'), text: t('shareText'), url: SITE_URL });
+    await navigator.share({ title: t('defaultName'), text: shareText(score), url });
   } catch (error) {
     if (!(error instanceof DOMException)) {
       throw error;
@@ -36,20 +45,20 @@ export async function openShareSheet(): Promise<ShareSheetResult> {
     if (error.name === SHARE_CANCELLED) {
       return 'cancelled';
     }
-    console.error('share.sheet_failed', { url: SITE_URL, reason: error.name, detail: error.message });
+    console.error('share.sheet_failed', { url, reason: error.name, detail: error.message });
     return 'failed';
   }
   return 'shared';
 }
 
-export function xIntentUrl(): string {
+export function xIntentUrl(score: number): string {
   const url = new URL(X_INTENT_URL);
-  url.search = new URLSearchParams({ text: t('shareText'), url: SITE_URL }).toString();
+  url.search = new URLSearchParams({ text: shareText(score), url: challengeUrl(score) }).toString();
   return url.toString();
 }
 
-export function threadsIntentUrl(): string {
+export function threadsIntentUrl(score: number): string {
   const url = new URL(THREADS_INTENT_URL);
-  url.search = new URLSearchParams({ text: `${t('shareText')}\n${SITE_URL}` }).toString();
+  url.search = new URLSearchParams({ text: `${shareText(score)}\n${challengeUrl(score)}` }).toString();
   return url.toString();
 }
