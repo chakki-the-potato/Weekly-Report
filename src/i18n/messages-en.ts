@@ -114,4 +114,6 @@ export const en: Readonly<Record<keyof typeof ko, string>> = {
   challengeLost: 'Challenge lost. {gap} points short of your coworker.',
   scoreCardTitle: 'Weekly Work Report',
   scoreCardRankLabel: 'Rank',
+  challengePreviewTitle: '{score} points · {rank} | A merge game disguised as a weekly report',
+  challengePreviewDescription: 'A coworker sent you a challenge. Can you beat this score?',
 };

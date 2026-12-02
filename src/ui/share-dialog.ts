@@ -1,4 +1,4 @@
-import { t } from '../i18n/i18n';
+import { currentLocale, t } from '../i18n/i18n';
 import type { MessageKey } from '../i18n/messages';
 import { challengeUrl } from './challenge-link';
 import { requireElement } from './dom';
@@ -60,7 +60,7 @@ export class ShareDialog {
     this.xLink.href = xIntentUrl(score);
     this.threadsLink.href = threadsIntentUrl(score);
     this.text.textContent = shareText(score);
-    this.url.textContent = challengeUrl(score);
+    this.url.textContent = challengeUrl(score, currentLocale());
     if (score > 0) {
       this.image.removeAttribute('src');
       this.saveLink.removeAttribute('href');

@@ -112,4 +112,6 @@ export const ko = {
   challengeLost: '도전 실패. 동료 점수까지 {gap}점 남았습니다.',
   scoreCardTitle: '주간 업무 보고서',
   scoreCardRankLabel: '직급',
+  challengePreviewTitle: '{score}점 · {rank} | 주간보고서인 척하는 합치기 게임',
+  challengePreviewDescription: '동료가 도전장을 보냈습니다. 이 점수를 이길 수 있나요?',
 } as const;

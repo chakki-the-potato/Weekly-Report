@@ -1,5 +1,5 @@
 import { rankNameKey, rankOf } from '../game/rank';
-import { formatNumber, t } from '../i18n/i18n';
+import { currentLocale, formatNumber, t } from '../i18n/i18n';
 import { challengeUrl } from './challenge-link';
 
 const SHARE_CANCELLED = 'AbortError';
@@ -21,7 +21,7 @@ export function canUseShareSheet(): boolean {
 }
 
 export async function copyTextAndLink(score: number): Promise<boolean> {
-  const url = challengeUrl(score);
+  const url = challengeUrl(score, currentLocale());
   try {
     await navigator.clipboard.writeText(`${shareText(score)}\n${url}`);
   } catch (error) {
@@ -35,7 +35,7 @@ export async function copyTextAndLink(score: number): Promise<boolean> {
 }
 
 export async function openShareSheet(score: number): Promise<ShareSheetResult> {
-  const url = challengeUrl(score);
+  const url = challengeUrl(score, currentLocale());
   try {
     await navigator.share({ title: t('defaultName'), text: shareText(score), url });
   } catch (error) {
@@ -53,12 +53,12 @@ export async function openShareSheet(score: number): Promise<ShareSheetResult> {
 
 export function xIntentUrl(score: number): string {
   const url = new URL(X_INTENT_URL);
-  url.search = new URLSearchParams({ text: shareText(score), url: challengeUrl(score) }).toString();
+  url.search = new URLSearchParams({ text: shareText(score), url: challengeUrl(score, currentLocale()) }).toString();
   return url.toString();
 }
 
 export function threadsIntentUrl(score: number): string {
   const url = new URL(THREADS_INTENT_URL);
-  url.search = new URLSearchParams({ text: `${shareText(score)}\n${challengeUrl(score)}` }).toString();
+  url.search = new URLSearchParams({ text: `${shareText(score)}\n${challengeUrl(score, currentLocale())}` }).toString();
   return url.toString();
 }

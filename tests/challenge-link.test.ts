@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { SITE_URL, challengeUrl, readChallengeScore } from '../src/ui/challenge-link';
+import { SITE_URL, challengeUrl, readChallengeLocale, readChallengeScore } from '../src/ui/challenge-link';
 
 describe('challenge link', () => {
   it('builds a challenge URL for positive scores', () => {
-    expect(challengeUrl(1234)).toBe('https://weekmemo.com/?s=1234');
-    expect(challengeUrl(1)).toBe('https://weekmemo.com/?s=1');
+    expect(challengeUrl(1234, 'ko')).toBe('https://weekmemo.com/?s=1234&l=ko');
+    expect(challengeUrl(1, 'en')).toBe('https://weekmemo.com/?s=1&l=en');
   });
 
   it('uses the plain site URL for a zero score', () => {
-    expect(challengeUrl(0)).toBe(SITE_URL);
+    expect(challengeUrl(0, 'en')).toBe(SITE_URL);
     expect(SITE_URL).toBe('https://weekmemo.com/');
   });
 
@@ -33,5 +33,19 @@ describe('challenge link', () => {
     expect(readChallengeScore('?s=%2012')).toBeNull();
     expect(readChallengeScore('?s=1234567890')).toBeNull();
     expect(readChallengeScore('?s=%D9%A1%D9%A2')).toBeNull();
+  });
+});
+
+describe('challenge locale', () => {
+  it('reads a supported locale', () => {
+    expect(readChallengeLocale('?s=1&l=en')).toBe('en');
+    expect(readChallengeLocale('?l=ko&s=1')).toBe('ko');
+  });
+
+  it('falls back to Korean for anything else', () => {
+    expect(readChallengeLocale('')).toBe('ko');
+    expect(readChallengeLocale('?s=1')).toBe('ko');
+    expect(readChallengeLocale('?l=EN')).toBe('ko');
+    expect(readChallengeLocale('?l=fr')).toBe('ko');
   });
 });
