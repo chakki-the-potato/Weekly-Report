@@ -30,6 +30,7 @@ export class ShareDialog {
   private readonly copyStatus: StatusLabel = { element: this.copyButton, restoreKey: 'shareCopy', timer: undefined };
   private score = 0;
   private cardUrl: string | null = null;
+  private cardFile: File | null = null;
   private cardRequest = 0;
 
   private readonly photos: () => Promise<readonly HTMLImageElement[]>;
@@ -92,6 +93,7 @@ export class ShareDialog {
     if (request !== this.cardRequest) {
       return;
     }
+    this.cardFile = new File([blob], SCORE_IMAGE_NAME, { type: blob.type });
     this.cardUrl = URL.createObjectURL(blob);
     this.image.src = this.cardUrl;
     this.saveLink.href = this.cardUrl;
@@ -99,6 +101,7 @@ export class ShareDialog {
 
   private releaseCard(): void {
     this.cardRequest += 1;
+    this.cardFile = null;
     if (this.cardUrl !== null) {
       URL.revokeObjectURL(this.cardUrl);
       this.cardUrl = null;
@@ -111,7 +114,7 @@ export class ShareDialog {
   }
 
   private async shareViaSheet(): Promise<void> {
-    const result = await openShareSheet(this.score);
+    const result = await openShareSheet(this.score, this.cardFile);
     if (result === 'shared') {
       this.dialog.close();
     } else if (result === 'failed') {
