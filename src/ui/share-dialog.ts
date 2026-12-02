@@ -32,7 +32,10 @@ export class ShareDialog {
   private cardUrl: string | null = null;
   private cardRequest = 0;
 
-  constructor(best: () => number) {
+  private readonly photos: () => Promise<readonly HTMLImageElement[]>;
+
+  constructor(best: () => number, photos: () => Promise<readonly HTMLImageElement[]>) {
+    this.photos = photos;
     requireElement('start-share', HTMLButtonElement).addEventListener('click', () => this.open(best()));
     requireElement('share-close', HTMLButtonElement).addEventListener('click', () => this.dialog.close());
     this.dialog.addEventListener('click', (event: MouseEvent) => {
@@ -78,7 +81,7 @@ export class ShareDialog {
     const request = this.cardRequest;
     let blob: Blob;
     try {
-      blob = await renderScoreCard(score);
+      blob = await renderScoreCard(score, await this.photos());
     } catch (error) {
       if (!(error instanceof Error)) {
         throw error;

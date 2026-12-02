@@ -37,7 +37,10 @@ export class App {
   private readonly startPreview: HTMLCanvasElement = requireElement('start-preview', HTMLCanvasElement);
   private readonly startChallenge: HTMLParagraphElement = requireElement('start-challenge', HTMLParagraphElement);
   private readonly challenge: number | null = readChallengeScore(window.location.search);
-  private readonly shareDialog: ShareDialog = new ShareDialog(() => this.settings.best);
+  private readonly shareDialog: ShareDialog = new ShareDialog(
+    () => this.settings.best,
+    () => loadImages(this.settings.photos.map((photo: PhotoEntry) => photo.image)),
+  );
   private readonly gameScreen: GameScreen = new GameScreen({
     best: () => this.settings.best,
     exit: () => this.show('start'),

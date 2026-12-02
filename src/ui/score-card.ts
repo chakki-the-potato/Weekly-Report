@@ -1,5 +1,6 @@
 import { rankNameKey, rankOf } from '../game/rank';
 import { formatNumber, t } from '../i18n/i18n';
+import { paintPiece } from '../render/piece-painter';
 
 const CARD_WIDTH = 1200;
 const CARD_HEIGHT = 630;
@@ -8,14 +9,29 @@ const SIDE_PAD = 48;
 const PAGE_X = 150;
 const PAGE_Y = 124;
 const PAGE_WIDTH = CARD_WIDTH - PAGE_X * 2;
-const TITLE_Y = 222;
+const TITLE_Y = 196;
 const TABLE_X = 230;
-const TABLE_Y = 284;
+const TABLE_Y = 248;
 const TABLE_WIDTH = CARD_WIDTH - TABLE_X * 2;
 const LABEL_WIDTH = 240;
-const ROW_HEIGHT = 92;
+const ROW_HEIGHT = 84;
 const CELL_PAD = 32;
-const FOOTER_Y = 584;
+const TABLE_ROWS = 2;
+const TABLE_LINE_WIDTH = 2;
+const TABLE_BOTTOM = TABLE_Y + ROW_HEIGHT * TABLE_ROWS + TABLE_LINE_WIDTH / 2;
+const FOOTER_Y = 590;
+const FOOTER_FONT_SIZE = 30;
+const FOOTER_TOP = FOOTER_Y - FOOTER_FONT_SIZE / 2;
+const DEFAULT_PIECE_LEVELS = 8;
+const PHOTO_DIAMETER = 84;
+const PHOTO_GAP = 20;
+const PHOTO_RING_WIDTH = 3;
+const PHOTO_CLEARANCE = 10;
+const PHOTO_ROW_DIAMETER = Math.min(
+  PHOTO_DIAMETER,
+  FOOTER_TOP - TABLE_BOTTOM - PHOTO_CLEARANCE * 2 - PHOTO_RING_WIDTH * 2,
+);
+const PHOTO_ROW_CENTER_Y = (TABLE_BOTTOM + FOOTER_TOP) / 2;
 const SITE_LABEL = 'weekmemo.com';
 const PNG_TYPE = 'image/png';
 
@@ -63,7 +79,7 @@ function drawRow(
   context.fillStyle = palette.accentSoft;
   context.fillRect(TABLE_X, top, LABEL_WIDTH, ROW_HEIGHT);
   context.strokeStyle = palette.line;
-  context.lineWidth = 2;
+  context.lineWidth = TABLE_LINE_WIDTH;
   context.strokeRect(TABLE_X, top, TABLE_WIDTH, ROW_HEIGHT);
   context.beginPath();
   context.moveTo(TABLE_X + LABEL_WIDTH, top);
@@ -78,7 +94,93 @@ function drawRow(
   context.fillText(value, TABLE_X + LABEL_WIDTH + CELL_PAD, middle);
 }
 
-function drawCard(context: CanvasRenderingContext2D, score: number): void {
+type RowItemPainter = (centerX: number, radius: number) => void;
+
+function drawRing(context: CanvasRenderingContext2D, palette: CardPalette, centerX: number, radius: number): void {
+  context.beginPath();
+  context.arc(centerX, PHOTO_ROW_CENTER_Y, radius + PHOTO_RING_WIDTH / 2, 0, Math.PI * 2);
+  context.strokeStyle = palette.line;
+  context.lineWidth = PHOTO_RING_WIDTH;
+  context.stroke();
+}
+
+function photoPainter(
+  context: CanvasRenderingContext2D,
+  palette: CardPalette,
+  photo: HTMLImageElement,
+): RowItemPainter {
+  return (centerX: number, radius: number): void => {
+    const side = Math.min(photo.naturalWidth, photo.naturalHeight);
+    context.save();
+    context.beginPath();
+    context.arc(centerX, PHOTO_ROW_CENTER_Y, radius, 0, Math.PI * 2);
+    context.clip();
+    context.drawImage(
+      photo,
+      (photo.naturalWidth - side) / 2,
+      (photo.naturalHeight - side) / 2,
+      side,
+      side,
+      centerX - radius,
+      PHOTO_ROW_CENTER_Y - radius,
+      PHOTO_ROW_DIAMETER,
+      PHOTO_ROW_DIAMETER,
+    );
+    context.restore();
+    drawRing(context, palette, centerX, radius);
+  };
+}
+
+function piecePainter(context: CanvasRenderingContext2D, palette: CardPalette, level: number): RowItemPainter {
+  return (centerX: number, radius: number): void => {
+    paintPiece(
+      context,
+      {
+        level,
+        x: centerX,
+        y: PHOTO_ROW_CENTER_Y,
+        radius,
+        topY: PHOTO_ROW_CENTER_Y - radius,
+        image: null,
+        selected: false,
+        showBadge: false,
+      },
+      () => {
+        context.beginPath();
+        context.arc(centerX, PHOTO_ROW_CENTER_Y, radius, 0, Math.PI * 2);
+      },
+    );
+    drawRing(context, palette, centerX, radius);
+  };
+}
+
+function rowStep(count: number, outer: number): number {
+  if (count <= 1) {
+    return 0;
+  }
+  return Math.min(outer + PHOTO_GAP, (TABLE_WIDTH - outer) / (count - 1));
+}
+
+function drawPhotoRow(
+  context: CanvasRenderingContext2D,
+  palette: CardPalette,
+  photos: readonly HTMLImageElement[],
+): void {
+  const painters: readonly RowItemPainter[] =
+    photos.length > 0
+      ? photos.map((photo: HTMLImageElement) => photoPainter(context, palette, photo))
+      : Array.from({ length: DEFAULT_PIECE_LEVELS }, (_: unknown, index: number) =>
+          piecePainter(context, palette, index + 1),
+        );
+  const outer = PHOTO_ROW_DIAMETER + PHOTO_RING_WIDTH * 2;
+  const step = rowStep(painters.length, outer);
+  const firstCenterX = CARD_WIDTH / 2 - (step * (painters.length - 1)) / 2;
+  painters.forEach((paint: RowItemPainter, index: number) => {
+    paint(firstCenterX + index * step, PHOTO_ROW_DIAMETER / 2);
+  });
+}
+
+function drawCard(context: CanvasRenderingContext2D, score: number, photos: readonly HTMLImageElement[]): void {
   const palette = readPalette();
   const family = getComputedStyle(document.body).fontFamily;
   context.textBaseline = 'middle';
@@ -114,13 +216,15 @@ function drawCard(context: CanvasRenderingContext2D, score: number): void {
     t(rankNameKey(rankOf(score))),
   );
 
+  drawPhotoRow(context, palette, photos);
+
   context.fillStyle = palette.accent;
-  context.font = font(700, 30, family);
+  context.font = font(700, FOOTER_FONT_SIZE, family);
   context.textAlign = 'center';
   context.fillText(SITE_LABEL, CARD_WIDTH / 2, FOOTER_Y);
 }
 
-export function renderScoreCard(score: number): Promise<Blob> {
+export function renderScoreCard(score: number, photos: readonly HTMLImageElement[]): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT;
@@ -128,7 +232,7 @@ export function renderScoreCard(score: number): Promise<Blob> {
   if (context === null) {
     return Promise.reject(new Error('Score card canvas has no 2D context. The browser may have disabled canvas.'));
   }
-  drawCard(context, score);
+  drawCard(context, score, photos);
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob: Blob | null) => {
       if (blob === null) {
