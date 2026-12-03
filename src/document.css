@@ -147,3 +147,14 @@
 .ribbon__tabs button:hover {
   color: var(--shell);
 }
+
+.ribbon .ribbon__insert-file {
+  height: 30px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  font-size: 12px;
+}

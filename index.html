@@ -42,9 +42,9 @@
       <section id="docwin" class="docwin" data-i18n-aria-label="docAria">
         <div id="ribbon" class="ribbon">
           <div class="ribbon__tabs">
-            <span data-i18n="ribbonFile"></span><span class="ribbon__tab--active" data-i18n="ribbonHome"></span><button id="ribbon-insert" type="button" data-i18n="ribbonInsert"></button><span data-i18n="ribbonDesign"></span><span data-i18n="ribbonLayout"></span><span data-i18n="ribbonReferences"></span><span data-i18n="ribbonReview"></span><span data-i18n="ribbonView"></span>
+            <span data-i18n="ribbonFile"></span><button class="ribbon__tab--active" type="button" data-ribbon-tab="home" aria-pressed="true" data-i18n="ribbonHome"></button><button type="button" data-ribbon-tab="insert" aria-pressed="false" data-i18n="ribbonInsert"></button><span data-i18n="ribbonDesign"></span><span data-i18n="ribbonLayout"></span><span data-i18n="ribbonReferences"></span><span data-i18n="ribbonReview"></span><span data-i18n="ribbonView"></span>
           </div>
-          <div class="ribbon__tools">
+          <div class="ribbon__tools" data-ribbon-panel="home">
             <div class="ribbon__group">
               <span class="ribbon__select ribbon__select--font" data-i18n="ribbonFont" aria-hidden="true"></span>
               <span class="ribbon__select ribbon__select--size" aria-hidden="true">10.5</span>
@@ -64,6 +64,17 @@
               <button class="ribbon__style ribbon__style--h1" type="button" data-command="formatBlock" data-value="h1" data-i18n="styleHeading1" disabled></button>
               <button class="ribbon__style ribbon__style--h2" type="button" data-command="formatBlock" data-value="h2" data-i18n="styleHeading2" disabled></button>
               <button class="ribbon__style" type="button" data-command="italic" data-i18n="styleEmphasis" disabled></button>
+            </div>
+          </div>
+          <div class="ribbon__tools" data-ribbon-panel="insert" hidden>
+            <div class="ribbon__group">
+              <button id="ribbon-insert-file" class="ribbon__insert-file" type="button">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+                  <path d="M14 3v5h5M12 11v6M9 14h6"></path>
+                </svg>
+                <span data-i18n="insertFile"></span>
+              </button>
             </div>
           </div>
         </div>

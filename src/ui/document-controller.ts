@@ -8,6 +8,7 @@ import { DocumentSection } from './document-section';
 import { DocumentView } from './document-view';
 import { requireElement } from './dom';
 import { RibbonCommands } from './ribbon-commands';
+import { RibbonTabs } from './ribbon-tabs';
 
 const SAVE_DELAY_MS = 600;
 const PROBLEM_KEYS: Readonly<Record<DocumentFileProblem, MessageKey>> = {
@@ -27,6 +28,7 @@ export class DocumentController {
   private readonly loading: HTMLDivElement = requireElement('document-loading', HTMLDivElement);
   private readonly view: DocumentView = new DocumentView((html: string) => this.edited(html));
   private readonly ribbon: RibbonCommands = new RibbonCommands(() => this.view.editablePage);
+  private readonly tabs: RibbonTabs = new RibbonTabs();
   private readonly section: DocumentSection = new DocumentSection({
     chosen: (file: File) => {
       void this.importFile(file);
@@ -38,7 +40,7 @@ export class DocumentController {
     new DocumentDrop(requireElement('docwin', HTMLElement), (file: File) => {
       void this.importFile(file);
     });
-    requireElement('ribbon-insert', HTMLButtonElement).addEventListener('click', () => this.section.open());
+    requireElement('ribbon-insert-file', HTMLButtonElement).addEventListener('click', () => this.section.open());
   }
 
   render(): void {
@@ -60,6 +62,7 @@ export class DocumentController {
       saveDocument(stored);
       this.stored = stored;
       this.render();
+      this.tabs.show('home');
     } catch (error) {
       if (error instanceof DocumentFileError) {
         this.showError(t(PROBLEM_KEYS[error.problem], { file: error.fileName }));
