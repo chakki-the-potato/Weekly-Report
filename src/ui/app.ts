@@ -98,6 +98,8 @@ export class App {
 
   private cover(): void {
     this.beforeCover = this.current;
+    const height = this.screens[this.current].offsetHeight;
+    document.documentElement.style.setProperty('--cover-height', `${height}px`);
     this.gameScreen.pause();
     this.show('cover');
   }

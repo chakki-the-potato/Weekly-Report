@@ -118,21 +118,58 @@ input {
 
 .docwin {
   display: none;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 
 @media (min-width: 1040px) {
   .docwin {
     flex: 1 1 820px;
     max-width: 1000px;
-    min-width: 0;
     height: calc(100dvh - var(--appbar-height) - var(--screen-pad) * 2);
     display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
   }
+}
+
+@media (max-width: 1039px) {
+  html:has(#screen-cover:not([hidden])) .docwin {
+    flex: none;
+    width: var(--board-width);
+    height: var(--cover-height, var(--panel-height));
+    display: flex;
+  }
+
+  #screen-cover {
+    display: none;
+  }
+
+  .docwin .page {
+    min-height: 0;
+    padding: 32px 20px;
+  }
+
+  .docwin__canvas {
+    padding: 12px;
+  }
+
+  .ribbon__tabs {
+    overflow: hidden;
+  }
+
+  .ribbon__tabs span {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+html:has(#screen-game:not([hidden])),
+html:has(#screen-game:not([hidden])) body {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .ribbon {
@@ -504,20 +541,11 @@ input {
 
 .start {
   width: var(--board-width);
-  height: var(--panel-height);
-  overflow-y: auto;
+  min-height: var(--panel-height);
   padding: 32px 28px 28px;
   display: flex;
   flex-direction: column;
   gap: 28px;
-}
-
-@media (max-width: 1039px) {
-  .start {
-    height: auto;
-    min-height: var(--panel-height);
-    overflow-y: visible;
-  }
 }
 
 .start__section {
@@ -681,7 +709,7 @@ input {
 
 .cover {
   width: var(--board-width);
-  height: var(--panel-height);
+  height: var(--cover-height, var(--panel-height));
   overflow: hidden;
   padding: 22px 24px;
   display: flex;
