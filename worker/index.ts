@@ -1,5 +1,8 @@
 import { challengePreview, type ChallengePreview } from './challenge-preview';
 import { handleApi } from './score-submit';
+import { handleVersus, isVersusPath } from './versus-route';
+
+export { VersusRoom } from './versus-room';
 
 const HTML_CONTENT_TYPE = 'text/html';
 const API_PATH_PREFIX = '/api/';
@@ -20,7 +23,11 @@ function isHtmlPage(response: Response): boolean {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    if (new URL(request.url).pathname.startsWith(API_PATH_PREFIX)) {
+    const pathname = new URL(request.url).pathname;
+    if (isVersusPath(pathname)) {
+      return handleVersus(request, env);
+    }
+    if (pathname.startsWith(API_PATH_PREFIX)) {
       return handleApi(request, env, Date.now());
     }
     const asset = await env.ASSETS.fetch(request);
