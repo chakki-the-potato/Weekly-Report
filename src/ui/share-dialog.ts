@@ -2,6 +2,7 @@ import { currentLocale, t } from '../i18n/i18n';
 import type { MessageKey } from '../i18n/messages';
 import { challengeUrl } from './challenge-link';
 import { requireElement } from './dom';
+import { trackEvent, trackShare } from './event-tracker';
 import { renderScoreCard } from './score-card';
 import { canUseShareSheet, copyTextAndLink, openShareSheet, shareText, threadsIntentUrl, xIntentUrl } from './share-actions';
 
@@ -55,6 +56,9 @@ export class ShareDialog {
     this.copyButton.addEventListener('click', () => {
       void this.copy();
     });
+    this.xLink.addEventListener('click', () => trackShare('x'));
+    this.threadsLink.addEventListener('click', () => trackShare('threads'));
+    this.saveLink.addEventListener('click', () => trackShare('save'));
   }
 
   open(score: number): void {
@@ -76,6 +80,7 @@ export class ShareDialog {
       this.saveLink.download = DEFAULT_IMAGE_NAME;
     }
     this.dialog.showModal();
+    trackEvent('share_open');
   }
 
   private async showCard(score: number): Promise<void> {
@@ -110,12 +115,16 @@ export class ShareDialog {
 
   private async copy(): Promise<void> {
     const copied = await copyTextAndLink(this.score);
+    if (copied) {
+      trackShare('copy');
+    }
     this.showStatus(this.copyStatus, t(copied ? 'shareCopied' : 'shareCopyFailed'));
   }
 
   private async shareViaSheet(): Promise<void> {
     const result = await openShareSheet(this.score, this.cardFile);
     if (result === 'shared') {
+      trackShare('sheet');
       this.dialog.close();
     } else if (result === 'failed') {
       this.showStatus(this.sheetStatus, t('shareSheetFailed'));

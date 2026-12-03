@@ -9,6 +9,7 @@ import type { PhotoEntry } from '../settings/photo-entry';
 import { DEFAULT_NAME, loadSettings, saveSettings, type Settings } from '../settings/settings-store';
 import { readChallengeScore } from './challenge-link';
 import { requireElement } from './dom';
+import { trackEvent } from './event-tracker';
 import { renderReport } from './report-document';
 import { GameScreen } from './game-screen';
 import { HideMode } from './hide-mode';
@@ -73,6 +74,9 @@ export class App {
     setLocale(loadLocale());
     this.applyLocale();
     this.show('start');
+    if (this.challenge !== null) {
+      trackEvent('challenge_visit');
+    }
   }
 
   private cover(): void {

@@ -7,6 +7,7 @@ import { attachPointerControls } from '../input/pointer-controller';
 import { MergeEffects } from '../render/merge-effects';
 import { Renderer } from '../render/renderer';
 import { requireElement } from './dom';
+import { trackEvent } from './event-tracker';
 
 const MILLISECONDS = 1000;
 const LEAVE_VALUE = 'leave';
@@ -64,6 +65,7 @@ export class GameScreen {
     this.effects.clear();
     this.startingBest = this.host.best();
     this.showScore(0);
+    trackEvent('game_start');
     const game = new Game(BOARD, Math.random, {
       scoreChanged: (score: number) => this.showScore(score),
       finished: (score: number) => this.showFinished(score),
@@ -155,6 +157,7 @@ export class GameScreen {
     this.showChallenge(score);
     this.overlay.hidden = false;
     this.host.finished(score);
+    trackEvent('game_over', { rank: rankOf(score).key });
   }
 
   private showRank(score: number): void {
