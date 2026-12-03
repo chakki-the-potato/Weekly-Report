@@ -600,6 +600,12 @@ input {
   overflow-wrap: anywhere;
 }
 
+.start__nickname {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .start__actions {
   display: flex;
   flex-direction: column;
@@ -961,6 +967,54 @@ input {
 
 .share__url {
   margin: 0;
+  font-weight: 700;
+}
+
+.ranking__status {
+  margin: 0;
+  color: var(--muted);
+}
+
+.ranking__scroll {
+  max-height: min(60dvh, 480px);
+  overflow-y: auto;
+}
+
+.ranking {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ranking th,
+.ranking td {
+  padding: 4px 6px;
+  border: 1px solid oklch(0.78 0 0);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ranking th {
+  position: sticky;
+  top: 0;
+  background: oklch(0.955 0 0);
+  font-weight: 600;
+}
+
+.ranking .ranking__nickname {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ranking .ranking__score {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking__row--me td {
+  background: var(--accent-soft);
   font-weight: 700;
 }
 

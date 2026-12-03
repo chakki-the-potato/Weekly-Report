@@ -99,11 +99,16 @@
           </section>
           <canvas id="start-preview" class="start__preview" aria-hidden="true"></canvas>
           <p id="start-challenge" class="start__challenge" hidden></p>
+          <div class="start__nickname">
+            <label class="start__label" for="start-nickname" data-i18n="nicknameLabel"></label>
+            <input id="start-nickname" class="field" type="text" maxlength="12" autocomplete="off" />
+          </div>
           <div class="start__actions">
             <button id="start-play" class="button button--primary button--wide" type="button" data-i18n="startPlay"></button>
             <div class="start__row">
               <button id="start-setting" class="button button--wide" type="button" data-i18n="startSettings"></button>
               <button id="start-share" class="button button--wide" type="button" data-i18n="shareTitle"></button>
+              <button id="start-ranking" class="button button--wide" type="button" data-i18n="rankingOpen"></button>
             </div>
           </div>
         </div>
@@ -130,8 +135,10 @@
                 <p id="game-over-next" class="overlay__rank-next"></p>
               </div>
               <p id="game-over-challenge" class="overlay__challenge" hidden></p>
+              <p id="game-over-ranking" class="overlay__challenge" hidden></p>
               <div class="overlay__actions">
                 <button id="game-share" class="button button--primary button--wide" type="button" data-i18n="challengeShare"></button>
+                <button id="game-ranking" class="button button--wide" type="button" data-i18n="rankingView"></button>
                 <div class="overlay__row">
                   <button id="game-retry" class="button button--wide" type="button" data-i18n="retry"></button>
                   <button id="game-home" class="button button--wide" type="button" data-i18n="backToStart"></button>
@@ -269,6 +276,29 @@
           <a id="share-threads" class="button" target="_blank" rel="noopener noreferrer" data-i18n="shareToThreads"></a>
           <button id="share-copy" class="button" type="button" aria-live="polite" data-i18n="shareCopy"></button>
           <a id="share-save" class="button" href="/og.png" download="weekmemo.png" data-i18n="shareSaveImage"></a>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="ranking-dialog" class="dialog share" aria-labelledby="ranking-dialog-title">
+      <div class="dialog__body">
+        <div class="share__header">
+          <p id="ranking-dialog-title" class="dialog__title" data-i18n="rankingTitle"></p>
+          <button id="ranking-close" class="button button--quiet" type="button" data-i18n-aria-label="rankingClose">×</button>
+        </div>
+        <p id="ranking-status" class="ranking__status" aria-live="polite"></p>
+        <div class="ranking__scroll">
+          <table id="ranking-table" class="ranking" hidden>
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="rankingColPosition"></th>
+                <th scope="col" class="ranking__nickname" data-i18n="rankingColNickname"></th>
+                <th scope="col" data-i18n="rankingColTier"></th>
+                <th scope="col" class="ranking__score" data-i18n="rankingColScore"></th>
+              </tr>
+            </thead>
+            <tbody id="ranking-rows"></tbody>
+          </table>
         </div>
       </div>
     </dialog>

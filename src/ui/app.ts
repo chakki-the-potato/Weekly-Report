@@ -2,6 +2,7 @@ import { applyDocumentText } from '../i18n/document-text';
 import { currentLocale, formatNumber, setLocale, t } from '../i18n/i18n';
 import { loadLocale, saveLocale, type Locale } from '../i18n/locale';
 import { rankNameKey, rankOf } from '../game/rank';
+import { normalizeNickname } from '../leaderboard/score-api';
 import { paintEvolutionStrip, stripValues } from '../render/evolution-strip';
 import { paintStartPreview } from '../render/start-preview';
 import { loadImages } from '../settings/image-files';
@@ -13,6 +14,7 @@ import { trackEvent } from './event-tracker';
 import { renderReport } from './report-document';
 import { GameScreen } from './game-screen';
 import { HideMode } from './hide-mode';
+import { LeaderboardDialog } from './leaderboard-dialog';
 import { SettingsScreen } from './settings-screen';
 import { ShareDialog } from './share-dialog';
 
@@ -38,6 +40,8 @@ export class App {
   private readonly startPreview: HTMLCanvasElement = requireElement('start-preview', HTMLCanvasElement);
   private readonly startChallenge: HTMLParagraphElement = requireElement('start-challenge', HTMLParagraphElement);
   private readonly challenge: number | null = readChallengeScore(window.location.search);
+  private readonly nicknameInput: HTMLInputElement = requireElement('start-nickname', HTMLInputElement);
+  private readonly leaderboardDialog: LeaderboardDialog = new LeaderboardDialog();
   private readonly shareDialog: ShareDialog = new ShareDialog(
     () => this.settings.best,
     () => loadImages(this.settings.photos.map((photo: PhotoEntry) => photo.image)),
@@ -48,6 +52,8 @@ export class App {
     finished: (score: number) => this.recordScore(score),
     share: (score: number) => this.shareDialog.open(score),
     challenge: () => this.challenge,
+    nickname: () => this.settings.nickname,
+    ranking: (highlightId: number | null) => this.leaderboardDialog.open(highlightId),
   });
   private readonly settingsScreen: SettingsScreen = new SettingsScreen({
     current: () => this.settings,
@@ -63,6 +69,13 @@ export class App {
     requireElement('start-setting', HTMLButtonElement).addEventListener('click', () => {
       this.settingsScreen.refresh();
       this.show('settings');
+    });
+    requireElement('start-ranking', HTMLButtonElement).addEventListener('click', () =>
+      this.leaderboardDialog.open(this.gameScreen.lastSubmittedId()),
+    );
+    this.nicknameInput.value = this.settings.nickname;
+    this.nicknameInput.addEventListener('input', () => {
+      this.commit({ ...this.settings, nickname: normalizeNickname(this.nicknameInput.value) });
     });
     const startResize = new ResizeObserver(() => this.paintStartStrip());
     startResize.observe(this.startStrip);

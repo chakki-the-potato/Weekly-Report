@@ -5,6 +5,7 @@ export interface Settings {
   readonly background: string | null;
   readonly photos: readonly PhotoEntry[];
   readonly best: number;
+  readonly nickname: string;
 }
 
 export const DEFAULT_NAME = '';
@@ -20,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   background: null,
   photos: [],
   best: 0,
+  nickname: '',
 };
 
 export class StorageFullError extends Error {
@@ -52,6 +54,7 @@ function parseSettings(value: unknown): Settings | null {
     background: record.background,
     photos: photos.filter((photo: PhotoEntry | null): photo is PhotoEntry => photo !== null),
     best: record.best,
+    nickname: typeof record.nickname === 'string' ? record.nickname : '',
   };
 }
 

@@ -8,6 +8,7 @@ import { MergeEffects } from '../render/merge-effects';
 import { Renderer } from '../render/renderer';
 import { requireElement } from './dom';
 import { trackEvent } from './event-tracker';
+import { ScorePosting } from './score-posting';
 
 const MILLISECONDS = 1000;
 const LEAVE_VALUE = 'leave';
@@ -19,6 +20,8 @@ export interface GameScreenHost {
   finished(score: number): void;
   share(score: number): void;
   challenge(): number | null;
+  nickname(): string;
+  ranking(highlightId: number | null): void;
 }
 
 export class GameScreen {
@@ -34,6 +37,7 @@ export class GameScreen {
   private readonly exitDialog: HTMLDialogElement = requireElement('exit-dialog', HTMLDialogElement);
   private readonly renderer: Renderer = new Renderer(this.canvas, BOARD);
   private readonly effects: MergeEffects = new MergeEffects();
+  private readonly posting: ScorePosting = new ScorePosting();
   private game: Game | null = null;
   private isOver = false;
   private detachPointer: (() => void) | null = null;
@@ -49,6 +53,9 @@ export class GameScreen {
     requireElement('game-home', HTMLButtonElement).addEventListener('click', () => this.leave());
     requireElement('game-retry', HTMLButtonElement).addEventListener('click', () => this.start(this.images));
     requireElement('game-share', HTMLButtonElement).addEventListener('click', () => this.host.share(this.finalScore));
+    requireElement('game-ranking', HTMLButtonElement).addEventListener('click', () =>
+      this.host.ranking(this.posting.currentId),
+    );
     this.exitDialog.addEventListener('close', () => {
       if (this.exitDialog.returnValue === LEAVE_VALUE) {
         this.leave();
@@ -62,6 +69,7 @@ export class GameScreen {
     this.assignment = assignPhotos(images.length, Math.random);
     this.isOver = false;
     this.overlay.hidden = true;
+    this.posting.reset();
     this.effects.clear();
     this.startingBest = this.host.best();
     this.showScore(0);
@@ -76,6 +84,10 @@ export class GameScreen {
     this.renderer.resize();
     this.lastTime = performance.now();
     this.frameId = requestAnimationFrame(this.tick);
+  }
+
+  lastSubmittedId(): number | null {
+    return this.posting.lastId;
   }
 
   pause(): void {
@@ -155,6 +167,7 @@ export class GameScreen {
     this.finalScore = score;
     this.showRank(score);
     this.showChallenge(score);
+    this.posting.post(this.host.nickname(), score);
     this.overlay.hidden = false;
     this.host.finished(score);
     trackEvent('game_over', { rank: rankOf(score).key });

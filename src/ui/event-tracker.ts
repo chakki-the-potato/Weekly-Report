@@ -1,4 +1,4 @@
-export type TrackedEvent = 'game_start' | 'game_over' | 'share_open' | 'share' | 'challenge_visit';
+export type TrackedEvent = 'game_start' | 'game_over' | 'share_open' | 'share' | 'challenge_visit' | 'ranking_open' | 'score_submit';
 export type ShareMethod = 'sheet' | 'copy' | 'x' | 'threads' | 'save';
 export type EventParams = Readonly<Record<string, string>>;
 
