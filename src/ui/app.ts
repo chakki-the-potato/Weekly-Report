@@ -19,11 +19,12 @@ import { HideMode } from './hide-mode';
 import { LeaderboardDialog } from './leaderboard-dialog';
 import { SettingsScreen } from './settings-screen';
 import { ShareDialog } from './share-dialog';
+import { VersusScreen } from './versus-screen';
 
 const MIN_PREVIEW_HEIGHT = 60;
 const EMPTY_PREVIEW_CLASS = 'start__preview--empty';
 
-type ScreenName = 'start' | 'game' | 'settings' | 'cover';
+type ScreenName = 'start' | 'game' | 'settings' | 'cover' | 'versus';
 
 export class App {
   private settings: Settings = loadSettings();
@@ -34,6 +35,7 @@ export class App {
     game: requireElement('screen-game', HTMLElement),
     settings: requireElement('screen-settings', HTMLElement),
     cover: requireElement('screen-cover', HTMLElement),
+    versus: requireElement('screen-versus', HTMLElement),
   };
   private readonly title: HTMLHeadingElement = requireElement('start-title', HTMLHeadingElement);
   private readonly appTitle: HTMLSpanElement = requireElement('app-title', HTMLSpanElement);
@@ -72,10 +74,28 @@ export class App {
     changeLocale: (locale: Locale) => this.changeLocale(locale),
     back: () => this.show('start'),
   });
+  private readonly versusScreen: VersusScreen = new VersusScreen({
+    library: this.library,
+    libraryReady: () => this.libraryLoaded,
+    playerName: () => this.settings.nickname || this.settings.name,
+    show: () => this.show('versus'),
+    exit: () => this.show('start'),
+  });
 
   constructor() {
     requireElement('start-play', HTMLButtonElement).addEventListener('click', () => {
       void this.play();
+    });
+    requireElement('start-versus', HTMLButtonElement).addEventListener('click', () => {
+      this.versusScreen.openHome();
+      this.show('versus');
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.versusScreen.away('hidden');
+      } else {
+        this.versusScreen.back('hidden');
+      }
     });
     requireElement('start-setting', HTMLButtonElement).addEventListener('click', () => {
       this.settingsScreen.refresh();
@@ -99,6 +119,7 @@ export class App {
     this.applyLocale();
     this.libraryLoaded = this.library.load().then(() => this.settingsScreen.refresh());
     this.show('start');
+    this.versusScreen.restore();
     if (this.challenge !== null) {
       trackEvent('challenge_visit');
     }
@@ -109,6 +130,9 @@ export class App {
     const height = this.screens[this.current].offsetHeight;
     document.documentElement.style.setProperty('--cover-height', `${height}px`);
     this.gameScreen.pause();
+    if (this.beforeCover === 'versus') {
+      this.versusScreen.away('cover');
+    }
     this.show('cover');
   }
 
@@ -116,6 +140,9 @@ export class App {
     this.show(this.beforeCover);
     if (this.beforeCover === 'game') {
       this.gameScreen.resume();
+    }
+    if (this.beforeCover === 'versus') {
+      this.versusScreen.back('cover');
     }
   }
 

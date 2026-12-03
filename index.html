@@ -117,6 +117,7 @@
           </div>
           <div class="start__actions">
             <button id="start-play" class="button button--primary button--wide" type="button" data-i18n="startPlay"></button>
+            <button id="start-versus" class="button button--wide" type="button" data-i18n="versusOpen"></button>
             <div class="start__row">
               <button id="start-setting" class="button button--wide" type="button" data-i18n="startSettings"></button>
               <button id="start-share" class="button button--wide" type="button" data-i18n="shareTitle"></button>
@@ -170,6 +171,126 @@
             </div>
           </form>
         </dialog>
+      </section>
+
+      <section id="screen-versus" class="screen versus" hidden>
+        <section id="versus-home" class="panel lobby">
+          <h1 class="lobby__title" data-i18n="versusTitle"></h1>
+          <button id="versus-create" class="button button--primary button--wide" type="button" data-i18n="versusCreate"></button>
+          <div class="lobby__or" data-i18n="versusOr"></div>
+          <div>
+            <label class="lobby__label" for="versus-code-input" data-i18n="versusJoinLabel"></label>
+            <div class="lobby__row">
+              <input id="versus-code-input" class="lobby__input" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" data-i18n-placeholder="versusCodePlaceholder" data-i18n-aria-label="versusCodeAria" />
+              <button id="versus-join" class="button button--primary lobby__join" type="button" data-i18n="versusJoin"></button>
+            </div>
+          </div>
+          <p id="versus-home-status" class="lobby__wait" hidden></p>
+          <p id="versus-home-error" class="error" role="alert" hidden></p>
+          <button id="versus-home-back" class="button button--quiet" type="button" data-i18n="versusBack"></button>
+        </section>
+
+        <section id="versus-lobby" class="panel lobby" hidden>
+          <h1 class="lobby__title" data-i18n="versusTitle"></h1>
+          <div id="versus-invite" class="lobby__invite">
+            <div>
+              <p class="lobby__label" data-i18n="versusInviteLabel"></p>
+              <p id="versus-code" class="lobby__code"></p>
+            </div>
+            <div class="lobby__row">
+              <button id="versus-copy-link" class="button" type="button" data-i18n="versusCopyLink"></button>
+              <button id="versus-share" class="button" type="button" data-i18n="versusShare" hidden></button>
+            </div>
+            <p id="versus-copy-status" class="lobby__wait" role="status"></p>
+          </div>
+          <div>
+            <label class="lobby__label" for="versus-name" data-i18n="versusNameLabel"></label>
+            <input id="versus-name" class="field lobby__name" type="text" maxlength="12" autocomplete="off" />
+          </div>
+          <div class="lobby__photos">
+            <p id="versus-pick-count" class="lobby__label"></p>
+            <div id="versus-sets-scroller" class="sets-scroller">
+              <button class="sets-nav sets-nav--prev" type="button" data-i18n-aria-label="setsPrevAria"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <div id="versus-sets" class="sets" role="tablist" data-i18n-aria-label="settingsSetsLabel"></div>
+              <button class="sets-nav sets-nav--next" type="button" data-i18n-aria-label="setsNextAria"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+            </div>
+            <ul id="versus-picks" class="picks"></ul>
+            <div class="row">
+              <label class="button">
+                <span data-i18n="addPhoto"></span>
+                <input id="versus-photo-file" class="visually-hidden" type="file" accept="image/*" multiple />
+              </label>
+              <label class="button">
+                <span data-i18n="takePhoto"></span>
+                <input id="versus-photo-camera" class="visually-hidden" type="file" accept="image/*" capture="user" />
+              </label>
+            </div>
+            <p id="versus-lobby-error" class="error" role="alert" hidden></p>
+          </div>
+          <div class="players">
+            <p id="versus-shared" class="lobby__label"></p>
+            <div id="versus-players" class="players__list"></div>
+          </div>
+          <p id="versus-wait" class="lobby__wait" data-i18n="versusWaitFriend"></p>
+          <button id="versus-ready" class="button button--primary button--wide" type="button"></button>
+          <button id="versus-lobby-leave" class="button button--quiet" type="button" data-i18n="versusLeave"></button>
+        </section>
+
+        <div id="versus-match" class="vs" hidden>
+          <section class="panel side side--me">
+            <div class="side__bar">
+              <div class="stats">
+                <p class="stat"><span class="stat__label" data-i18n="scoreLabel"></span> <output id="versus-score" class="stat__value">0</output></p>
+                <p class="stat"><span class="stat__label" data-i18n="versusSentLabel"></span> <span id="versus-sent" class="stat__value">0</span></p>
+              </div>
+              <button id="versus-match-leave" class="button button--quiet" type="button" data-i18n="versusLeave"></button>
+            </div>
+            <div class="board">
+              <canvas id="versus-my-canvas" data-i18n-aria-label="versusMyBoardAria"></canvas>
+              <div id="versus-countdown" class="overlay overlay--quiet" hidden>
+                <p id="versus-countdown-title" class="overlay__title"></p>
+                <p id="versus-countdown-number" class="overlay__big"></p>
+              </div>
+              <div id="versus-pause" class="overlay overlay--solid" hidden>
+                <p class="overlay__big overlay__big--boss" data-i18n="versusBossTitle"></p>
+                <p id="versus-pause-note" class="overlay__note"></p>
+                <p id="versus-pause-timer" class="overlay__timer"></p>
+                <p id="versus-pause-hint" class="overlay__timer" data-i18n="versusLeaveNoResult" hidden></p>
+                <div class="overlay__actions">
+                  <button id="versus-pause-leave" class="button button--wide" type="button" data-i18n="versusLeave"></button>
+                </div>
+              </div>
+              <div id="versus-offline" class="overlay overlay--quiet" hidden>
+                <p class="overlay__note" data-i18n="versusOffline"></p>
+              </div>
+              <div id="versus-result" class="overlay" hidden>
+                <p id="versus-result-title" class="overlay__title"></p>
+                <p id="versus-result-score" class="overlay__score"></p>
+                <p id="versus-result-note" class="overlay__note"></p>
+                <div class="overlay__actions">
+                  <button id="versus-rematch" class="button button--primary button--wide" type="button" data-i18n="versusRematch"></button>
+                  <button id="versus-result-leave" class="button button--wide" type="button" data-i18n="versusLeave"></button>
+                </div>
+                <p id="versus-result-wait" class="overlay__timer" hidden></p>
+              </div>
+              <div id="versus-my-toast" class="toast" role="status"></div>
+            </div>
+          </section>
+
+          <section class="panel side side--rival">
+            <div class="side__bar">
+              <span class="side__who"><span id="versus-rival-dot" class="side__dot"></span><span id="versus-rival-name"></span> <span id="versus-rival-state" class="side__state"></span></span>
+            </div>
+            <div class="board">
+              <canvas id="versus-rival-canvas" data-i18n-aria-label="versusRivalBoardAria"></canvas>
+              <div id="versus-rival-countdown" class="overlay overlay--quiet" hidden>
+                <p id="versus-rival-countdown-number" class="overlay__big"></p>
+              </div>
+              <div id="versus-rival-label" class="mini-label" hidden></div>
+              <div id="versus-rival-toast" class="toast" role="status"></div>
+            </div>
+          </section>
+        </div>
       </section>
 
       <section id="screen-cover" class="screen" hidden>
