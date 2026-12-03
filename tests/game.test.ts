@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Blob } from '../src/game/blob';
 import { BOARD, QUEUE_ZONE_BOTTOM, SLOT_COUNT, SLOT_Y, slotAnchor } from '../src/game/board';
-import { Game } from '../src/game/game';
+import { Game, type GameOptions } from '../src/game/game';
 
 const FRAME_SECONDS = 1 / 60;
 
 interface Recorder {
   scores: number[];
   finishedWith: number | null;
+  attacks: number[];
 }
 
 const RANDOM_FOR_LEVEL: Record<number, number> = { 1: 0.1, 2: 0.5, 3: 0.7, 4: 0.9, 5: 0.97 };
@@ -22,14 +23,18 @@ function queueOf(levels: readonly number[]): () => number {
   };
 }
 
-function createGame(levels: readonly number[] = DISTINCT_LEVELS): { game: Game; recorder: Recorder } {
-  const recorder: Recorder = { scores: [], finishedWith: null };
+function createGame(
+  levels: readonly number[] = DISTINCT_LEVELS,
+  options: GameOptions = {},
+): { game: Game; recorder: Recorder } {
+  const recorder: Recorder = { scores: [], finishedWith: null, attacks: [] };
   const game = new Game(BOARD, queueOf(levels), {
     scoreChanged: (score: number) => recorder.scores.push(score),
     finished: (score: number) => {
       recorder.finishedWith = score;
     },
-  });
+    attacked: (level: number) => recorder.attacks.push(level),
+  }, options);
   return { game, recorder };
 }
 
@@ -180,7 +185,7 @@ describe('Game', () => {
       seed = (seed * 1664525 + 1013904223) % 4294967296;
       return seed / 4294967296;
     };
-    const recorder: Recorder = { scores: [], finishedWith: null };
+    const recorder: Recorder = { scores: [], finishedWith: null, attacks: [] };
     const game = new Game(BOARD, random, {
       scoreChanged: (score: number) => recorder.scores.push(score),
       finished: (score: number) => {
@@ -364,5 +369,63 @@ describe('Game tray refill', () => {
       }
     }
     expect(peak).toBeLessThanOrEqual(340);
+  });
+
+  it('calls attacked with the pre-merge level when an attack fruit merges, and the result is plain', () => {
+    const { game, recorder } = createGame(DISTINCT_LEVELS, {
+      restore: {
+        blobs: [
+          { id: 1, level: 2, x: 200, y: 500, mode: 'free', slot: null, attack: true },
+          { id: 2, level: 2, x: 210, y: 500, mode: 'free', slot: null },
+        ],
+        score: 0,
+        elapsed: 0,
+      },
+    });
+    advance(game, 0.2);
+    expect(recorder.attacks).toEqual([2]);
+    const merged = game.blobs.filter((blob: Blob) => blob.level === 3);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].attack).toBe(false);
+  });
+
+  it('marks queued fruit as attack when the chance rolls under it', () => {
+    const { game } = createGame(DISTINCT_LEVELS, { attackChance: () => 1 });
+    expect(game.blobs.every((blob: Blob) => blob.attack)).toBe(true);
+  });
+
+  it('keeps solo blobs free of attack marks when the chance is zero', () => {
+    const { game } = createGame();
+    expect(game.blobs.every((blob: Blob) => !blob.attack && blob.kind === 'fruit')).toBe(true);
+  });
+
+  it('drops junk inside the bounds and keeps it from merging', () => {
+    const { game } = createGame();
+    game.dropJunk(9, -50);
+    const junk = game.blobs.filter((blob: Blob) => blob.kind === 'junk');
+    expect(junk).toHaveLength(1);
+    expect(junk[0].level).toBe(5);
+    expect(junk[0].x).toBe(junk[0].radius);
+    expect(junk[0].y).toBe(SLOT_Y);
+  });
+
+  it('restores a snapshot with the same levels, kinds and score', () => {
+    const { game } = createGame([1, 2, 3, 1, 4, 5]);
+    dropFirstSlotAt(game, 30);
+    game.dropJunk(3, 300);
+    advance(game, 2);
+    const snapshot = game.snapshot();
+    const restored = new Game(
+      BOARD,
+      () => 0.5,
+      { scoreChanged: () => undefined, finished: () => undefined },
+      { restore: snapshot },
+    );
+    const shape = (blobs: readonly Blob[]): string[] =>
+      blobs.map((blob: Blob) => `${blob.kind}:${blob.level}:${blob.attack}`);
+    expect(shape(restored.blobs)).toEqual(shape(game.blobs));
+    expect(restored.snapshot().score).toBe(snapshot.score);
+    expect(restored.snapshot().elapsed).toBe(snapshot.elapsed);
+    expect(restored.blobs.map((blob: Blob) => blob.id)).toEqual(restored.blobs.map((_: Blob, i: number) => i + 1));
   });
 });

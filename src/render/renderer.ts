@@ -55,9 +55,11 @@ export class Renderer {
           y: blob.y,
           radius: blob.radius,
           topY: blob.y - blob.rim[TOP_RIM_INDEX],
-          image: scene.imageOf(blob.level),
+          image: blob.kind === 'junk' ? null : scene.imageOf(blob.level),
           selected: blob.id === scene.grabbedId,
           showBadge: true,
+          kind: blob.kind,
+          attack: blob.attack,
         },
         () => this.tracePath(blob),
       );

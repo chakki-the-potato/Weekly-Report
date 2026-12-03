@@ -1,5 +1,7 @@
 import { formatValue, valueOf } from '../game/levels';
+import { paintAttackBadge } from './attack-badge';
 import { outlineColorOf, paintFruitSkin, paintFruitTopper } from './fruit-painter';
+import { JUNK_OUTLINE, paintJunkSkin } from './junk-painter';
 
 const SELECTED_OUTLINE = '#1F5FD1';
 const PHOTO_OUTLINE = '#2B303B';
@@ -25,6 +27,8 @@ export interface PieceSpec {
   readonly image: HTMLImageElement | null;
   readonly selected: boolean;
   readonly showBadge: boolean;
+  readonly kind?: 'fruit' | 'junk';
+  readonly attack?: boolean;
 }
 
 function paintBadge(context: CanvasRenderingContext2D, piece: PieceSpec): void {
@@ -50,10 +54,13 @@ export function paintPiece(
   tracePath: () => void,
 ): void {
   const frame = { x: piece.x, y: piece.y, radius: piece.radius, topY: piece.topY };
+  const isJunk = piece.kind === 'junk';
   context.save();
   tracePath();
   context.clip();
-  if (piece.image === null) {
+  if (isJunk) {
+    paintJunkSkin(context, frame);
+  } else if (piece.image === null) {
     paintFruitSkin(context, piece.level, frame);
   } else {
     const side = piece.radius * PHOTO_SPREAD * 2;
@@ -65,14 +72,19 @@ export function paintPiece(
   context.lineWidth = piece.selected ? SELECTED_OUTLINE_WIDTH : OUTLINE_WIDTH;
   if (piece.selected) {
     context.strokeStyle = SELECTED_OUTLINE;
+  } else if (isJunk) {
+    context.strokeStyle = JUNK_OUTLINE;
   } else {
     context.strokeStyle = piece.image === null ? outlineColorOf(piece.level) : PHOTO_OUTLINE;
   }
   context.stroke();
-  if (piece.image === null) {
+  if (!isJunk && piece.image === null) {
     paintFruitTopper(context, piece.level, frame);
   }
-  if (piece.showBadge) {
+  if (piece.showBadge || isJunk) {
     paintBadge(context, piece);
+  }
+  if (piece.attack === true) {
+    paintAttackBadge(context, frame);
   }
 }

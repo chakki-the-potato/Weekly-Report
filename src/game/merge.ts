@@ -29,12 +29,12 @@ export function findMergePairs(blobs: readonly Blob[]): MergePair[] {
   const pairs: MergePair[] = [];
   for (let i = 0; i < blobs.length; i += 1) {
     const first = blobs[i];
-    if (taken.has(first.id)) {
+    if (taken.has(first.id) || first.kind === 'junk') {
       continue;
     }
     for (let j = i + 1; j < blobs.length; j += 1) {
       const second = blobs[j];
-      if (taken.has(second.id) || second.level !== first.level) {
+      if (taken.has(second.id) || second.kind === 'junk' || second.level !== first.level) {
         continue;
       }
       if (touches(first, second)) {

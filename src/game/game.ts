@@ -1,6 +1,7 @@
-import { createBlob, type Blob } from './blob';
-import { SLOT_COUNT, slotAnchor, type Bounds } from './board';
-import { pickQueueLevel, radiusOf, valueOf } from './levels';
+import { createBlob, type Blob, type BlobSeed } from './blob';
+import { SLOT_COUNT, SLOT_Y, slotAnchor, type Bounds } from './board';
+import { shrinkJunkNear } from './junk';
+import { QUEUE_MAX_LEVEL, pickQueueLevel, radiusOf, valueOf } from './levels';
 import { findMergePairs, type MergePair } from './merge';
 import { updateRims } from '../physics/rim';
 import { stepPhysics } from '../physics/step';
@@ -13,6 +14,7 @@ const OVERFLOW_GRACE_SECONDS = 1;
 const RESTING_SPEED = 80;
 const MERGE_START_RATIO = 0.7;
 const MERGE_POP_SPEED = 3.2;
+const MIN_JUNK_LEVEL = 1;
 
 export interface MergeEvent {
   readonly x: number;
@@ -25,6 +27,18 @@ export interface GameListener {
   scoreChanged(score: number): void;
   finished(score: number): void;
   merged?(event: MergeEvent): void;
+  attacked?(level: number): void;
+}
+
+export interface GameSnapshot {
+  readonly blobs: readonly BlobSeed[];
+  readonly score: number;
+  readonly elapsed: number;
+}
+
+export interface GameOptions {
+  readonly attackChance?: (elapsedSeconds: number) => number;
+  readonly restore?: GameSnapshot;
 }
 
 export class Game {
@@ -36,15 +50,70 @@ export class Game {
   private grabbed: Blob | null = null;
   private pointerX = 0;
   private pointerY = 0;
+  private elapsed = 0;
+  private readonly attackChance: (elapsedSeconds: number) => number;
 
   constructor(
     private readonly bounds: Bounds,
     private readonly random: () => number,
     private readonly listener: GameListener,
+    options: GameOptions = {},
   ) {
+    this.attackChance = options.attackChance ?? (() => 0);
+    if (options.restore !== undefined) {
+      this.restoreFrom(options.restore);
+      return;
+    }
     for (let slot = 0; slot < SLOT_COUNT; slot += 1) {
       this.spawnQueued(slot, slotAnchor(slot, bounds).x);
     }
+  }
+
+  snapshot(): GameSnapshot {
+    const blobs: BlobSeed[] = this.blobList.map((blob: Blob): BlobSeed => {
+      const held = blob.mode === 'grabbed' && blob.slot !== null;
+      const anchor = held ? slotAnchor(blob.slot as number, this.bounds) : null;
+      return {
+        id: blob.id,
+        level: blob.level,
+        x: anchor === null ? blob.x : anchor.x,
+        y: anchor === null ? blob.y : anchor.y,
+        mode: held ? 'held' : blob.mode,
+        slot: blob.slot,
+        kind: blob.kind,
+        attack: blob.attack,
+      };
+    });
+    return { blobs, score: this.score, elapsed: this.elapsed };
+  }
+
+  dropJunk(level: number, x: number): void {
+    if (this.isFinished) {
+      return;
+    }
+    const clamped = Math.min(Math.max(Math.round(level), MIN_JUNK_LEVEL), QUEUE_MAX_LEVEL);
+    const radius = radiusOf(clamped);
+    this.blobList.push(
+      createBlob({
+        id: this.nextId,
+        level: clamped,
+        x: Math.min(Math.max(x, radius), this.bounds.width - radius),
+        y: SLOT_Y,
+        mode: 'free',
+        slot: null,
+        kind: 'junk',
+      }),
+    );
+    this.nextId += 1;
+  }
+
+  private restoreFrom(snapshot: GameSnapshot): void {
+    for (const seed of snapshot.blobs) {
+      this.blobList.push(createBlob({ ...seed, id: this.nextId }));
+      this.nextId += 1;
+    }
+    this.score = snapshot.score;
+    this.elapsed = snapshot.elapsed;
   }
 
   get blobs(): readonly Blob[] {
@@ -114,6 +183,7 @@ export class Game {
   }
 
   private step(): void {
+    this.elapsed += FIXED_STEP;
     this.applyTargets();
     stepPhysics(this.blobList, FIXED_STEP, this.bounds);
     this.resolveMerges();
@@ -161,6 +231,8 @@ export class Game {
   private spawnQueued(slot: number, x: number): void {
     const anchor = slotAnchor(slot, this.bounds);
     const level = pickQueueLevel(this.random);
+    const chance = this.attackChance(this.elapsed);
+    const attack = chance > 0 && this.random() < chance;
     const blob = createBlob({
       id: this.nextId,
       level,
@@ -168,6 +240,7 @@ export class Game {
       y: anchor.y,
       mode: 'held',
       slot,
+      attack,
     });
     this.nextId += 1;
     this.blobList.push(blob);
@@ -215,6 +288,12 @@ export class Game {
     merged.rim.fill(merged.radius * MERGE_START_RATIO);
     merged.rimVelocity.fill(merged.radius * MERGE_POP_SPEED);
     this.blobList.push(merged);
+    const shrunk = shrinkJunkNear(this.blobList, merged, this.nextId);
+    this.blobList = shrunk.blobs;
+    this.nextId = shrunk.nextId;
+    if (first.attack || second.attack) {
+      this.listener.attacked?.(first.level);
+    }
     const points = valueOf(merged.level);
     this.score += points;
     this.listener.scoreChanged(this.score);

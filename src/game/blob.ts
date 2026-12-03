@@ -3,10 +3,13 @@ import { radiusOf } from './levels';
 export const RIM_POINTS = 28;
 
 export type BlobMode = 'free' | 'held' | 'grabbed';
+export type BlobKind = 'fruit' | 'junk';
 
 export interface Blob {
   readonly id: number;
   readonly level: number;
+  readonly kind: BlobKind;
+  readonly attack: boolean;
   readonly radius: number;
   x: number;
   y: number;
@@ -57,6 +60,11 @@ export interface BlobSeed {
   readonly y: number;
   readonly mode: BlobMode;
   readonly slot: number | null;
+  readonly kind?: BlobKind;
+  readonly attack?: boolean;
+  readonly prevX?: number;
+  readonly prevY?: number;
+  readonly age?: number;
 }
 
 export function createBlob(seed: BlobSeed): Blob {
@@ -64,16 +72,18 @@ export function createBlob(seed: BlobSeed): Blob {
   return {
     id: seed.id,
     level: seed.level,
+    kind: seed.kind ?? 'fruit',
+    attack: seed.attack ?? false,
     radius,
     x: seed.x,
     y: seed.y,
-    prevX: seed.x,
-    prevY: seed.y,
+    prevX: seed.prevX ?? seed.x,
+    prevY: seed.prevY ?? seed.y,
     targetX: seed.x,
     targetY: seed.y,
     mode: seed.mode,
     slot: seed.slot,
-    age: 0,
+    age: seed.age ?? 0,
     overflow: 0,
     rim: new Float32Array(RIM_POINTS).fill(radius),
     rimVelocity: new Float32Array(RIM_POINTS),
