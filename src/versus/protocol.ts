@@ -1,3 +1,5 @@
+import type { GameSync } from '../game/game';
+
 export const ROOM_CODE_LENGTH = 6;
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const MAX_PLAYER_PHOTOS = 6;
@@ -6,6 +8,8 @@ export const MAX_PHOTO_DATA_URL_LENGTH = 16_000;
 export const COUNTDOWN_MS = 3000;
 export const ROOM_IDLE_LIMIT_MS = 30 * 60 * 1000;
 export const ROOMS_PATH = '/api/versus/rooms';
+export const MAX_PLAY_EVENTS = 4000;
+export const MAX_PLAY_MESSAGE_CHARS = 64 * 1024;
 
 export type Seat = 0 | 1;
 
@@ -32,11 +36,18 @@ export interface RoomView {
   readonly winner: Seat | null;
 }
 
+export interface PlayMessage {
+  readonly type: 'play';
+  readonly upTo: number;
+  readonly events: readonly number[];
+  readonly sync: GameSync | null;
+}
+
 export type ClientMessage =
   | { readonly type: 'hello'; readonly playerId: string; readonly name: string }
   | { readonly type: 'profile'; readonly name: string; readonly photos: readonly string[] }
   | { readonly type: 'ready'; readonly ready: boolean }
-  | { readonly type: 'board'; readonly board: readonly number[] }
+  | PlayMessage
   | { readonly type: 'attack'; readonly level: number }
   | { readonly type: 'away' }
   | { readonly type: 'back' }
@@ -50,7 +61,7 @@ export type ServerMessage =
   | { readonly type: 'start'; readonly seed: number; readonly countdownMs: number }
   | { readonly type: 'paused'; readonly seat: Seat; readonly reason: PauseReason }
   | { readonly type: 'resume'; readonly countdownMs: number }
-  | { readonly type: 'board'; readonly board: readonly number[] }
+  | PlayMessage
   | { readonly type: 'attack'; readonly level: number }
   | { readonly type: 'over'; readonly winner: Seat | null }
   | { readonly type: 'error'; readonly error: RoomError };

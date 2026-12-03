@@ -1,46 +1,20 @@
-import type { BlobSeed } from '../game/blob';
-import type { GameSnapshot } from '../game/game';
+import type { GameSync } from '../game/game';
+import { isGameSync } from './game-sync-check';
 
 const SAVE_KEY = 'weekly-report.versus.save';
 
 interface SavedMatch {
   readonly code: string;
   readonly seed: number;
-  readonly snapshot: GameSnapshot;
+  readonly sync: GameSync;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
-}
-
-function isBlobSeed(value: unknown): value is BlobSeed {
-  return (
-    isRecord(value) &&
-    isFiniteNumber(value.id) &&
-    isFiniteNumber(value.level) &&
-    isFiniteNumber(value.x) &&
-    isFiniteNumber(value.y) &&
-    (value.mode === 'free' || value.mode === 'held') &&
-    (value.slot === null || isFiniteNumber(value.slot))
-  );
-}
-
-function isSnapshot(value: unknown): value is GameSnapshot {
-  return (
-    isRecord(value) &&
-    isFiniteNumber(value.score) &&
-    isFiniteNumber(value.elapsed) &&
-    Array.isArray(value.blobs) &&
-    value.blobs.every(isBlobSeed)
-  );
-}
-
-export function saveMatch(code: string, seed: number, snapshot: GameSnapshot): void {
-  const saved: SavedMatch = { code, seed, snapshot };
+export function saveMatch(code: string, seed: number, sync: GameSync): void {
+  const saved: SavedMatch = { code, seed, sync };
   try {
     sessionStorage.setItem(SAVE_KEY, JSON.stringify(saved));
   } catch (error) {
@@ -51,7 +25,7 @@ export function saveMatch(code: string, seed: number, snapshot: GameSnapshot): v
   }
 }
 
-export function loadMatch(code: string, seed: number): GameSnapshot | null {
+export function loadMatch(code: string, seed: number): GameSync | null {
   const raw = sessionStorage.getItem(SAVE_KEY);
   if (raw === null) {
     return null;
@@ -66,10 +40,10 @@ export function loadMatch(code: string, seed: number): GameSnapshot | null {
     }
     throw error;
   }
-  if (!isRecord(parsed) || parsed.code !== code || parsed.seed !== seed || !isSnapshot(parsed.snapshot)) {
+  if (!isRecord(parsed) || parsed.code !== code || parsed.seed !== seed || !isGameSync(parsed.sync)) {
     return null;
   }
-  return parsed.snapshot;
+  return parsed.sync;
 }
 
 export function clearMatch(): void {

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTDOWN_MS, ROOM_IDLE_LIMIT_MS, type ClientMessage, type ServerMessage } from '../src/versus/protocol';
+import {
+  COUNTDOWN_MS,
+  MAX_PLAY_EVENTS,
+  MAX_PLAY_MESSAGE_CHARS,
+  ROOM_IDLE_LIMIT_MS,
+  type ClientMessage,
+  type PlayMessage,
+  type ServerMessage,
+} from '../src/versus/protocol';
 import {
   applyClientMessage,
   applyDisconnect,
@@ -132,15 +140,25 @@ describe('versus room game flow', () => {
     expect(replaced.outgoing).toEqual([]);
   });
 
-  it('relays board and attack to the other seat without persisting', () => {
-    const board = send(playing(), ALICE, [BOB], { type: 'board', board: [0, 1, 2] });
-    expect(board.persist).toBe(false);
-    expect(board.outgoing).toEqual([{ to: 1, message: { type: 'board', board: [0, 1, 2] } }]);
+  it('relays play and attack to the other seat without persisting', () => {
+    const play: PlayMessage = { type: 'play', upTo: 24, events: [1, 3, 120, 66, 1], sync: null };
+    const relayed = send(playing(), ALICE, [BOB], play);
+    expect(relayed.persist).toBe(false);
+    expect(relayed.outgoing).toEqual([{ to: 1, message: play }]);
     const attack = send(playing(), BOB, [ALICE], { type: 'attack', level: 3 });
     expect(attack.persist).toBe(false);
     expect(attack.outgoing).toEqual([{ to: 0, message: { type: 'attack', level: 3 } }]);
     const tooStrong = send(playing(), BOB, [ALICE], { type: 'attack', level: 6 });
     expect(messagesOf(tooStrong)).toEqual([{ type: 'error', error: 'bad-message' }]);
+  });
+
+  it('relays play while paused and ignores it outside a match', () => {
+    const play: PlayMessage = { type: 'play', upTo: 0, events: [], sync: null };
+    const paused = send(playing(), ALICE, [BOB], { type: 'away' }).state;
+    expect(send(paused, BOB, [ALICE], play).outgoing).toEqual([{ to: 0, message: play }]);
+    const lobby = send(lobbyWithTwo(), ALICE, [BOB], play);
+    expect(lobby.outgoing).toEqual([]);
+    expect(lobby.persist).toBe(false);
   });
 
   it('ends the game with the other seat as winner when a player loses', () => {
@@ -213,6 +231,20 @@ describe('parseClientMessage', () => {
     expect(parseClientMessage('{"type":"leave"}')).toEqual({ type: 'leave' });
     expect(parseClientMessage('not json')).toBeNull();
     expect(parseClientMessage('{"type":"dance"}')).toBeNull();
-    expect(parseClientMessage('{"type":"board","board":["x"]}')).toBeNull();
+    expect(parseClientMessage('{"type":"board","board":[1]}')).toBeNull();
+  });
+
+  it('parses a play message and rejects malformed or oversized ones', () => {
+    const play = (fields: Record<string, unknown>): string => JSON.stringify({ type: 'play', upTo: 10, events: [2, 3, 4, 5], sync: null, ...fields });
+    expect(parseClientMessage(play({}))).toEqual({ type: 'play', upTo: 10, events: [2, 3, 4, 5], sync: null });
+    expect(parseClientMessage(play({ sync: { step: 10 } }))).toMatchObject({ type: 'play', sync: { step: 10 } });
+    expect(parseClientMessage(play({ upTo: -1 }))).toBeNull();
+    expect(parseClientMessage(play({ upTo: 1.5 }))).toBeNull();
+    expect(parseClientMessage(play({ events: ['x'] }))).toBeNull();
+    expect(parseClientMessage(play({ events: new Array<number>(MAX_PLAY_EVENTS + 1).fill(0) }))).toBeNull();
+    expect(parseClientMessage(play({ events: new Array<number>(MAX_PLAY_EVENTS).fill(0) }))).not.toBeNull();
+    expect(parseClientMessage(play({ sync: [1] }))).toBeNull();
+    expect(parseClientMessage(play({ sync: 'x' }))).toBeNull();
+    expect(parseClientMessage(play({ sync: { pad: 'a'.repeat(MAX_PLAY_MESSAGE_CHARS) } }))).toBeNull();
   });
 });

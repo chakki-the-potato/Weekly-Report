@@ -89,3 +89,78 @@ export function createBlob(seed: BlobSeed): Blob {
     rimVelocity: new Float32Array(RIM_POINTS),
   };
 }
+
+export interface BlobSync {
+  readonly id: number;
+  readonly level: number;
+  readonly kind: BlobKind;
+  readonly attack: boolean;
+  readonly x: number;
+  readonly y: number;
+  readonly prevX: number;
+  readonly prevY: number;
+  readonly targetX: number;
+  readonly targetY: number;
+  readonly mode: BlobMode;
+  readonly slot: number | null;
+  readonly age: number;
+  readonly overflow: number;
+  readonly rim: readonly number[];
+  readonly rimVelocity: readonly number[];
+}
+
+const FLOAT32_MIN_DIGITS = 6;
+const FLOAT32_MAX_DIGITS = 9;
+
+function compactFloat32(value: number): number {
+  for (let digits = FLOAT32_MIN_DIGITS; digits < FLOAT32_MAX_DIGITS; digits += 1) {
+    const candidate = Number(value.toPrecision(digits));
+    if (Math.fround(candidate) === value) {
+      return candidate;
+    }
+  }
+  return Number(value.toPrecision(FLOAT32_MAX_DIGITS));
+}
+
+export function blobToSync(blob: Blob): BlobSync {
+  return {
+    id: blob.id,
+    level: blob.level,
+    kind: blob.kind,
+    attack: blob.attack,
+    x: blob.x,
+    y: blob.y,
+    prevX: blob.prevX,
+    prevY: blob.prevY,
+    targetX: blob.targetX,
+    targetY: blob.targetY,
+    mode: blob.mode,
+    slot: blob.slot,
+    age: blob.age,
+    overflow: blob.overflow,
+    rim: Array.from(blob.rim, compactFloat32),
+    rimVelocity: Array.from(blob.rimVelocity, compactFloat32),
+  };
+}
+
+export function blobFromSync(sync: BlobSync): Blob {
+  const blob = createBlob({
+    id: sync.id,
+    level: sync.level,
+    x: sync.x,
+    y: sync.y,
+    mode: sync.mode,
+    slot: sync.slot,
+    kind: sync.kind,
+    attack: sync.attack,
+    prevX: sync.prevX,
+    prevY: sync.prevY,
+    age: sync.age,
+  });
+  blob.targetX = sync.targetX;
+  blob.targetY = sync.targetY;
+  blob.overflow = sync.overflow;
+  blob.rim.set(sync.rim);
+  blob.rimVelocity.set(sync.rimVelocity);
+  return blob;
+}

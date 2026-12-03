@@ -17,7 +17,7 @@ const SERVER_MESSAGE_TYPES: ReadonlySet<string> = new Set<string>([
   'start',
   'paused',
   'resume',
-  'board',
+  'play',
   'attack',
   'over',
   'error',

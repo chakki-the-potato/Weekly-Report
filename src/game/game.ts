@@ -1,4 +1,4 @@
-import { createBlob, type Blob, type BlobSeed } from './blob';
+import { blobFromSync, blobToSync, createBlob, type Blob, type BlobSeed, type BlobSync } from './blob';
 import { SLOT_COUNT, SLOT_Y, slotAnchor, type Bounds } from './board';
 import { shrinkJunkNear } from './junk';
 import { QUEUE_MAX_LEVEL, pickQueueLevel, radiusOf, valueOf } from './levels';
@@ -6,7 +6,7 @@ import { findMergePairs, type MergePair } from './merge';
 import { updateRims } from '../physics/rim';
 import { stepPhysics } from '../physics/step';
 
-const FIXED_STEP = 1 / 120;
+export const FIXED_STEP = 1 / 120;
 const MAX_FRAME_SECONDS = 1 / 30;
 const GRAB_PADDING = 10;
 const OVERFLOW_SECONDS = 1;
@@ -36,9 +36,23 @@ export interface GameSnapshot {
   readonly elapsed: number;
 }
 
+export interface GameSync {
+  readonly step: number;
+  readonly score: number;
+  readonly elapsed: number;
+  readonly nextId: number;
+  readonly rngState: number;
+  readonly grabbedId: number | null;
+  readonly pointerX: number;
+  readonly pointerY: number;
+  readonly finished: boolean;
+  readonly blobs: readonly BlobSync[];
+}
+
 export interface GameOptions {
   readonly attackChance?: (elapsedSeconds: number) => number;
   readonly restore?: GameSnapshot;
+  readonly sync?: GameSync;
 }
 
 export class Game {
@@ -51,6 +65,7 @@ export class Game {
   private pointerX = 0;
   private pointerY = 0;
   private elapsed = 0;
+  private steps = 0;
   private readonly attackChance: (elapsedSeconds: number) => number;
 
   constructor(
@@ -60,6 +75,10 @@ export class Game {
     options: GameOptions = {},
   ) {
     this.attackChance = options.attackChance ?? (() => 0);
+    if (options.sync !== undefined) {
+      this.adopt(options.sync);
+      return;
+    }
     if (options.restore !== undefined) {
       this.restoreFrom(options.restore);
       return;
@@ -85,6 +104,34 @@ export class Game {
       };
     });
     return { blobs, score: this.score, elapsed: this.elapsed };
+  }
+
+  sync(rngState: number): GameSync {
+    return {
+      step: this.steps,
+      score: this.score,
+      elapsed: this.elapsed,
+      nextId: this.nextId,
+      rngState,
+      grabbedId: this.grabbedId,
+      pointerX: this.pointerX,
+      pointerY: this.pointerY,
+      finished: this.isFinished,
+      blobs: this.blobList.map(blobToSync),
+    };
+  }
+
+  adopt(sync: GameSync): void {
+    this.blobList = sync.blobs.map(blobFromSync);
+    this.steps = sync.step;
+    this.score = sync.score;
+    this.elapsed = sync.elapsed;
+    this.nextId = sync.nextId;
+    this.pointerX = sync.pointerX;
+    this.pointerY = sync.pointerY;
+    this.isFinished = sync.finished;
+    this.accumulator = 0;
+    this.grabbed = this.blobList.find((blob: Blob) => blob.id === sync.grabbedId) ?? null;
   }
 
   dropJunk(level: number, x: number): void {
@@ -120,20 +167,42 @@ export class Game {
     return this.blobList;
   }
 
+  get stepCount(): number {
+    return this.steps;
+  }
+
+  get currentScore(): number {
+    return this.score;
+  }
+
+  get finished(): boolean {
+    return this.isFinished;
+  }
+
   get grabbedId(): number | null {
     return this.grabbed === null ? null : this.grabbed.id;
   }
 
   update(seconds: number): void {
     const frame = Math.min(seconds, MAX_FRAME_SECONDS);
-    if (!this.isFinished) {
-      this.accumulator += frame;
-      while (this.accumulator >= FIXED_STEP && !this.isFinished) {
-        this.step();
-        this.accumulator -= FIXED_STEP;
-      }
+    if (this.isFinished) {
+      updateRims(this.blobList, frame, FIXED_STEP, this.bounds);
+      return;
     }
-    updateRims(this.blobList, frame, FIXED_STEP, this.bounds);
+    this.accumulator += frame;
+    while (this.accumulator >= FIXED_STEP && !this.isFinished) {
+      this.step();
+      this.accumulator -= FIXED_STEP;
+    }
+  }
+
+  advance(steps: number): number {
+    let done = 0;
+    while (done < steps && !this.isFinished) {
+      this.step();
+      done += 1;
+    }
+    return done;
   }
 
   grabAt(x: number, y: number): boolean {
@@ -183,11 +252,13 @@ export class Game {
   }
 
   private step(): void {
+    this.steps += 1;
     this.elapsed += FIXED_STEP;
     this.applyTargets();
     stepPhysics(this.blobList, FIXED_STEP, this.bounds);
     this.resolveMerges();
     this.trackOverflow();
+    updateRims(this.blobList, FIXED_STEP, FIXED_STEP, this.bounds);
   }
 
   private applyTargets(): void {

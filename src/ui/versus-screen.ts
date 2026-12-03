@@ -1,4 +1,4 @@
-import type { GameSnapshot } from '../game/game';
+import type { GameSync } from '../game/game';
 import { t } from '../i18n/i18n';
 import { loadImages } from '../settings/image-files';
 import type { PhotoLibrary } from '../settings/photo-library';
@@ -9,6 +9,7 @@ import {
   COUNTDOWN_MS,
   isRoomCode,
   type ClientMessage,
+  type PlayMessage,
   type PlayerInfo,
   type RoomError,
   type RoomPhase,
@@ -75,7 +76,7 @@ export class VersusScreen {
       leave: () => this.leave(),
     });
     this.match = new VersusMatch({
-      sendBoard: (board: readonly number[]) => this.send({ type: 'board', board }),
+      sendPlay: (play: PlayMessage) => this.send(play),
       sendAttack: (level: number) => this.send({ type: 'attack', level }),
       lost: () => this.send({ type: 'lost' }),
     });
@@ -198,8 +199,8 @@ export class VersusScreen {
         this.pause.hide();
         this.beginCountdown(t('versusResumeTitle'), message.countdownMs);
         break;
-      case 'board':
-        this.match.receiveBoard(message.board);
+      case 'play':
+        this.match.receivePlay(message);
         break;
       case 'attack':
         this.match.receiveAttack(message.level);
@@ -235,7 +236,7 @@ export class VersusScreen {
         break;
       case 'over':
         if (this.match.seed !== room.seed) {
-          this.prepareMatch(room.seed, null);
+          this.prepareMatch(room.seed, null, false);
         }
         this.showView('match');
         this.finishMatch(room.winner);
@@ -279,7 +280,7 @@ export class VersusScreen {
     this.result.hide();
     this.pause.hide();
     clearMatch();
-    this.prepareMatch(seed, null);
+    this.prepareMatch(seed, null, true);
     this.showView('match');
     this.showRival();
     this.beginCountdown(t('versusCountdownTitle'), countdownMs);
@@ -290,7 +291,7 @@ export class VersusScreen {
     this.showView('match');
     this.result.hide();
     if (this.match.seed !== room.seed) {
-      this.prepareMatch(room.seed, loadMatch(this.code, room.seed));
+      this.prepareMatch(room.seed, loadMatch(this.code, room.seed), false);
     }
     if (this.match.isFinished) {
       this.send({ type: 'lost' });
@@ -305,8 +306,8 @@ export class VersusScreen {
     this.syncPause();
   }
 
-  private prepareMatch(seed: number, restore: GameSnapshot | null): void {
-    this.match.prepare(this.code, seed, restore);
+  private prepareMatch(seed: number, restore: GameSync | null, rivalFresh: boolean): void {
+    this.match.prepare(this.code, seed, this.seat, restore, rivalFresh);
     const pool = sharedPhotoPool(this.room?.players ?? []);
     const assignment = sharedAssignment(pool.length, seed);
     this.imageToken += 1;

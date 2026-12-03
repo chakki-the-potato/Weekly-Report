@@ -1,11 +1,14 @@
 import {
   COUNTDOWN_MS,
   MAX_PHOTO_DATA_URL_LENGTH,
+  MAX_PLAY_EVENTS,
+  MAX_PLAY_MESSAGE_CHARS,
   MAX_PLAYER_NAME_LENGTH,
   MAX_PLAYER_PHOTOS,
   ROOM_IDLE_LIMIT_MS,
   type ClientMessage,
   type PauseReason,
+  type PlayMessage,
   type RoomError,
   type RoomPhase,
   type RoomView,
@@ -293,11 +296,12 @@ function applyPlayerMessage(
       const presence = resolvePresence(updatePlayer(state, sender.playerId, { away: message.type === 'away' }), connected);
       return broadcast(presence.state, connected, presence.events);
     }
-    case 'board': {
+    case 'play': {
       if (state.phase !== 'playing' && state.phase !== 'paused') {
         return unchanged(state);
       }
-      return result(state, [{ to: otherSeat(sender.seat), message: { type: 'board', board: message.board } }], false);
+      const play: ServerMessage = { type: 'play', upTo: message.upTo, events: message.events, sync: message.sync };
+      return result(state, [{ to: otherSeat(sender.seat), message: play }], false);
     }
     case 'attack': {
       if (!Number.isInteger(message.level) || message.level < MIN_ATTACK_LEVEL || message.level > MAX_ATTACK_LEVEL) {
@@ -384,7 +388,18 @@ function isNumberArray(value: unknown): value is readonly number[] {
   return Array.isArray(value) && value.every((item: unknown) => typeof item === 'number' && Number.isFinite(item));
 }
 
-function toClientMessage(record: Record<string, unknown>): ClientMessage | null {
+function toPlayMessage(record: Record<string, unknown>, rawLength: number): PlayMessage | null {
+  const { upTo, events, sync } = record;
+  const validUpTo = typeof upTo === 'number' && Number.isInteger(upTo) && upTo >= 0;
+  const validEvents = isNumberArray(events) && events.length <= MAX_PLAY_EVENTS;
+  const validSync = sync === null || isRecord(sync);
+  if (!validUpTo || !validEvents || !validSync || rawLength > MAX_PLAY_MESSAGE_CHARS) {
+    return null;
+  }
+  return { type: 'play', upTo, events, sync: sync as PlayMessage['sync'] };
+}
+
+function toClientMessage(record: Record<string, unknown>, rawLength: number): ClientMessage | null {
   switch (record.type) {
     case 'hello':
       return typeof record.playerId === 'string' &&
@@ -399,8 +414,8 @@ function toClientMessage(record: Record<string, unknown>): ClientMessage | null 
         : null;
     case 'ready':
       return typeof record.ready === 'boolean' ? { type: 'ready', ready: record.ready } : null;
-    case 'board':
-      return isNumberArray(record.board) ? { type: 'board', board: record.board } : null;
+    case 'play':
+      return toPlayMessage(record, rawLength);
     case 'attack':
       return typeof record.level === 'number' ? { type: 'attack', level: record.level } : null;
     case 'away':
@@ -424,5 +439,5 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     }
     throw error;
   }
-  return isRecord(parsed) ? toClientMessage(parsed) : null;
+  return isRecord(parsed) ? toClientMessage(parsed, raw.length) : null;
 }
