@@ -62,7 +62,7 @@ export class ScorePosting {
         score,
       });
       if (request === this.request) {
-        this.line.textContent = t('rankingSubmitFailed');
+        this.line.textContent = t(error.operation === 'position' ? 'rankingSubmittedUnranked' : 'rankingSubmitFailed');
       }
     }
   }

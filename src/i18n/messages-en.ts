@@ -130,6 +130,7 @@ export const en: Readonly<Record<keyof typeof ko, string>> = {
   rankingMe: ' (me)',
   rankingSubmitting: 'Posting your score…',
   rankingSubmitted: '{nickname} · posted at #{position} overall',
+  rankingSubmittedUnranked: 'Score posted. See your place on the leaderboard.',
   rankingSubmitFailed: "Couldn't post your score.",
   rankingHint: 'Add a nickname to appear on the leaderboard.',
   rankingClose: 'Close',

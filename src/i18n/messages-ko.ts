@@ -128,6 +128,7 @@ export const ko = {
   rankingMe: ' (나)',
   rankingSubmitting: '순위 등록 중…',
   rankingSubmitted: '{nickname} · 전체 {position}위로 등록됨',
+  rankingSubmittedUnranked: '순위표에 등록됐습니다. 순위는 순위표에서 확인하세요.',
   rankingSubmitFailed: '순위 등록에 실패했습니다.',
   rankingHint: '닉네임을 넣으면 순위표에 올라갑니다.',
   rankingClose: '닫기',
