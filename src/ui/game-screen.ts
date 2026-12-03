@@ -69,7 +69,7 @@ export class GameScreen {
     this.assignment = assignPhotos(images.length, Math.random);
     this.isOver = false;
     this.overlay.hidden = true;
-    this.posting.reset();
+    this.posting.begin();
     this.effects.clear();
     this.startingBest = this.host.best();
     this.showScore(0);

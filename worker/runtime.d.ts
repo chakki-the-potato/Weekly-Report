@@ -13,4 +13,7 @@ declare class HTMLRewriter {
 
 interface Env {
   readonly ASSETS: { fetch(request: Request): Promise<Response> };
+  readonly SCORE_SIGNING_SECRET: string;
+  readonly SUPABASE_SECRET_KEY: string;
+  readonly SCORE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
 }

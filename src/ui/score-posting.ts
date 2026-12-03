@@ -1,5 +1,6 @@
 import { formatNumber, t } from '../i18n/i18n';
-import { fetchPosition, ScoreApiError, submitScore } from '../leaderboard/score-api';
+import type { MessageKey } from '../i18n/messages';
+import { fetchPosition, isNicknameRejected, requestTicket, ScoreApiError, submitScore } from '../leaderboard/score-api';
 import { requireElement } from './dom';
 import { trackEvent } from './event-tracker';
 
@@ -8,6 +9,7 @@ export class ScorePosting {
   private request = 0;
   private gameRowId: number | null = null;
   private lastRowId: number | null = null;
+  private ticket: Promise<string | null> = Promise.resolve(null);
 
   get currentId(): number | null {
     return this.gameRowId;
@@ -24,6 +26,11 @@ export class ScorePosting {
     this.line.textContent = '';
   }
 
+  begin(): void {
+    this.reset();
+    this.ticket = this.fetchTicket();
+  }
+
   post(nickname: string, score: number): void {
     this.reset();
     if (score <= 0) {
@@ -38,9 +45,35 @@ export class ScorePosting {
     void this.submit(nickname, score, this.request);
   }
 
-  private async submit(nickname: string, score: number, request: number): Promise<void> {
+  private async fetchTicket(): Promise<string | null> {
     try {
-      const row = await submitScore(nickname, score);
+      return await requestTicket();
+    } catch (error) {
+      if (!(error instanceof ScoreApiError)) {
+        throw error;
+      }
+      console.error('leaderboard.ticket_failed', { operation: error.operation, status: error.status, body: error.body });
+      return null;
+    }
+  }
+
+  private failureMessage(error: ScoreApiError): MessageKey {
+    if (error.operation === 'position') {
+      return 'rankingSubmittedUnranked';
+    }
+    return isNicknameRejected(error) ? 'rankingNicknameRejected' : 'rankingSubmitFailed';
+  }
+
+  private async submit(nickname: string, score: number, request: number): Promise<void> {
+    const ticket = await this.ticket;
+    if (ticket === null) {
+      if (request === this.request) {
+        this.line.textContent = t('rankingSubmitFailed');
+      }
+      return;
+    }
+    try {
+      const row = await submitScore(ticket, nickname, score);
       trackEvent('score_submit');
       if (request !== this.request) {
         return;
@@ -62,7 +95,7 @@ export class ScorePosting {
         score,
       });
       if (request === this.request) {
-        this.line.textContent = t(error.operation === 'position' ? 'rankingSubmittedUnranked' : 'rankingSubmitFailed');
+        this.line.textContent = t(this.failureMessage(error));
       }
     }
   }

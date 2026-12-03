@@ -1,6 +1,8 @@
 import { challengePreview, type ChallengePreview } from './challenge-preview';
+import { handleApi } from './score-submit';
 
 const HTML_CONTENT_TYPE = 'text/html';
+const API_PATH_PREFIX = '/api/';
 
 function previewAttributes(preview: ChallengePreview): ReadonlyArray<readonly [string, string]> {
   return [
@@ -18,6 +20,9 @@ function isHtmlPage(response: Response): boolean {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).pathname.startsWith(API_PATH_PREFIX)) {
+      return handleApi(request, env, Date.now());
+    }
     const asset = await env.ASSETS.fetch(request);
     const preview = request.method === 'GET' ? challengePreview(new URL(request.url).search) : null;
     if (preview === null || !isHtmlPage(asset)) {

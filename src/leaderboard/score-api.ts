@@ -9,8 +9,12 @@ const BASE_DELAY_MS = 400;
 const TOO_MANY_REQUESTS = 429;
 const SERVER_ERROR = 500;
 const CONTENT_RANGE_COUNT = /\/(\d+)$/;
+const TICKET_ENDPOINT = '/api/game';
+const SUBMIT_ENDPOINT = '/api/scores';
+const NICKNAME_REJECTED_STATUS = 422;
+const NICKNAME_REJECTED_CODE = 'nickname_rejected';
 
-export type ScoreOperation = 'submit' | 'top' | 'position';
+export type ScoreOperation = 'ticket' | 'submit' | 'top' | 'position';
 
 export interface ScoreRow {
   readonly id: number;
@@ -100,17 +104,36 @@ function parseRow(value: unknown): ScoreRow | null {
   return { id: record.id, nickname: record.nickname, score: record.score };
 }
 
-async function readRows(operation: ScoreOperation, response: Response): Promise<readonly ScoreRow[]> {
-  const body = await response.text();
-  let parsed: unknown;
+function parseJson(body: string): unknown {
   try {
-    parsed = JSON.parse(body);
+    return JSON.parse(body);
   } catch (error) {
     if (error instanceof SyntaxError) {
-      throw new ScoreApiError(operation, response.status, body, `response is not JSON (${error.message})`);
+      return undefined;
     }
     throw error;
   }
+}
+
+async function readJson(operation: ScoreOperation, response: Response): Promise<{ body: string; parsed: unknown }> {
+  const body = await response.text();
+  const parsed = parseJson(body);
+  if (parsed === undefined) {
+    throw new ScoreApiError(operation, response.status, body, 'response is not JSON');
+  }
+  return { body, parsed };
+}
+
+export function isNicknameRejected(error: ScoreApiError): boolean {
+  if (error.operation !== 'submit' || error.status !== NICKNAME_REJECTED_STATUS) {
+    return false;
+  }
+  const parsed = parseJson(error.body);
+  return typeof parsed === 'object' && parsed !== null && (parsed as Record<string, unknown>).error === NICKNAME_REJECTED_CODE;
+}
+
+async function readRows(operation: ScoreOperation, response: Response): Promise<readonly ScoreRow[]> {
+  const { body, parsed } = await readJson(operation, response);
   if (!Array.isArray(parsed)) {
     throw new ScoreApiError(operation, response.status, body, 'response is not an array of rows');
   }
@@ -121,16 +144,26 @@ async function readRows(operation: ScoreOperation, response: Response): Promise<
   return rows.filter((row: ScoreRow | null): row is ScoreRow => row !== null);
 }
 
-export async function submitScore(nickname: string, score: number): Promise<ScoreRow> {
-  const response = await send('submit', ENDPOINT, {
+export async function requestTicket(): Promise<string> {
+  const response = await sendWithRetry('ticket', TICKET_ENDPOINT, { method: 'POST' });
+  const { body, parsed } = await readJson('ticket', response);
+  const ticket: unknown = typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>).ticket : null;
+  if (typeof ticket !== 'string') {
+    throw new ScoreApiError('ticket', response.status, body, 'response has no ticket string');
+  }
+  return ticket;
+}
+
+export async function submitScore(ticket: string, nickname: string, score: number): Promise<ScoreRow> {
+  const response = await send('submit', SUBMIT_ENDPOINT, {
     method: 'POST',
-    headers: headers({ Prefer: 'return=representation' }),
-    body: JSON.stringify({ nickname, score }),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ticket, nickname, score }),
   });
-  const rows = await readRows('submit', response);
-  const row = rows[0];
-  if (row === undefined) {
-    throw new ScoreApiError('submit', response.status, '[]', 'insert returned no row');
+  const { body, parsed } = await readJson('submit', response);
+  const row = parseRow(parsed);
+  if (row === null) {
+    throw new ScoreApiError('submit', response.status, body, 'response is missing id, nickname or score');
   }
   return row;
 }
