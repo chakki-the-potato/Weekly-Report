@@ -127,8 +127,12 @@ export class App {
 
   private cover(): void {
     this.beforeCover = this.current;
-    const height = this.screens[this.current].offsetHeight;
-    document.documentElement.style.setProperty('--cover-height', `${height}px`);
+    const rootStyle = document.documentElement.style;
+    if (this.current === 'versus') {
+      rootStyle.removeProperty('--cover-height');
+    } else {
+      rootStyle.setProperty('--cover-height', `${this.screens[this.current].offsetHeight}px`);
+    }
     this.gameScreen.pause();
     if (this.beforeCover === 'versus') {
       this.versusScreen.away('cover');
