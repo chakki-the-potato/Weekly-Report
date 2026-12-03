@@ -1,4 +1,3 @@
-import { createBlob, type Blob, type BlobSeed } from '../game/blob';
 import { BOARD } from '../game/board';
 import { attackChanceAt } from '../game/attack-rate';
 import { Game, type GameSnapshot, type MergeEvent } from '../game/game';
@@ -7,8 +6,9 @@ import { attachPointerControls } from '../input/pointer-controller';
 import { MergeEffects } from '../render/merge-effects';
 import { Renderer } from '../render/renderer';
 import { decodeBoard, encodeBoard } from '../versus/board-snapshot';
-import { BoardSync } from '../versus/board-sync';
+import { BOARD_SEND_INTERVAL_MS, BoardSync } from '../versus/board-sync';
 import { clearMatch, saveMatch } from '../versus/local-save';
+import { RivalMotion } from '../versus/rival-motion';
 import { requireElement } from './dom';
 
 const MILLISECONDS = 1000;
@@ -56,7 +56,8 @@ export class VersusMatch {
   private saveable = false;
   private score = 0;
   private sent = 0;
-  private rivalBlobs: readonly Blob[] = [];
+  private readonly rivalMotion: RivalMotion = new RivalMotion(BOARD_SEND_INTERVAL_MS);
+  private rivalFrameId: number | null = null;
   private images: readonly HTMLImageElement[] = [];
   private assignment: Map<number, number> = new Map<number, number>();
   private detachPointer: (() => void) | null = null;
@@ -89,7 +90,7 @@ export class VersusMatch {
     this.saveable = true;
     this.sent = 0;
     this.sentOutput.textContent = formatNumber(0);
-    this.rivalBlobs = [];
+    this.rivalMotion.clear();
     this.effects.clear();
     this.boardSync.reset();
     this.game = new Game(
@@ -163,8 +164,10 @@ export class VersusMatch {
       console.warn('versus.bad_board', { code: this.code, length: board.length, head: board[0] });
       return;
     }
-    this.rivalBlobs = seeds.map((seed: BlobSeed) => createBlob(seed));
-    this.drawRival();
+    this.rivalMotion.update(seeds, performance.now());
+    if (this.rivalFrameId === null) {
+      this.rivalFrameId = requestAnimationFrame(this.rivalTick);
+    }
   }
 
   showRival(status: RivalStatus): void {
@@ -227,9 +230,14 @@ export class VersusMatch {
     });
   }
 
-  private drawRival(): void {
+  private readonly rivalTick = (time: number): void => {
+    this.drawRival(time);
+    this.rivalFrameId = this.rivalMotion.isMoving(time) ? requestAnimationFrame(this.rivalTick) : null;
+  };
+
+  private drawRival(time: number = performance.now()): void {
     this.rivalRenderer.draw({
-      blobs: this.rivalBlobs,
+      blobs: this.rivalMotion.blobsAt(time),
       imageOf: this.imageOf,
       grabbedId: null,
       effects: this.rivalEffects,

@@ -1,6 +1,6 @@
 import { sameBoard } from './board-snapshot';
 
-const BOARD_SEND_INTERVAL_MS = 200;
+export const BOARD_SEND_INTERVAL_MS = 200;
 
 export class BoardSync {
   private lastSent: readonly number[] = [];

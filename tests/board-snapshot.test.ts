@@ -13,19 +13,19 @@ const SNAPSHOT: GameSnapshot = {
 };
 
 describe('board snapshot', () => {
-  it('packs the count and four numbers per piece', () => {
-    expect(encodeBoard(SNAPSHOT)).toEqual([3, 2, 108, 67, 6, 5, 241, 590, 0, 1, 31, 402, 1]);
+  it('packs the count and five numbers per piece', () => {
+    expect(encodeBoard(SNAPSHOT)).toEqual([3, 3, 2, 108, 67, 6, 7, 5, 241, 590, 0, 9, 1, 31, 402, 1]);
   });
 
   it('round trips levels, rounded positions and flags', () => {
     const seeds = decodeBoard(encodeBoard(SNAPSHOT));
     expect(seeds).not.toBeNull();
     expect(
-      seeds?.map((seed) => [seed.level, seed.x, seed.y, seed.mode, seed.kind, seed.attack]),
+      seeds?.map((seed) => [seed.id, seed.level, seed.x, seed.y, seed.mode, seed.kind, seed.attack]),
     ).toEqual([
-      [2, 108, 67, 'held', 'fruit', true],
-      [5, 241, 590, 'free', 'fruit', false],
-      [1, 31, 402, 'free', 'junk', false],
+      [3, 2, 108, 67, 'held', 'fruit', true],
+      [7, 5, 241, 590, 'free', 'fruit', false],
+      [9, 1, 31, 402, 'free', 'junk', false],
     ]);
   });
 
@@ -34,6 +34,6 @@ describe('board snapshot', () => {
   });
 
   it('rejects a board whose length does not match its count', () => {
-    expect(decodeBoard([2, 1, 10, 10, 0])).toBeNull();
+    expect(decodeBoard([2, 1, 1, 10, 10, 0])).toBeNull();
   });
 });
