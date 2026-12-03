@@ -3,7 +3,7 @@ import { parsePhotoEntry, type PhotoEntry } from './photo-entry';
 export interface Settings {
   readonly name: string;
   readonly background: string | null;
-  readonly photos: readonly PhotoEntry[];
+  readonly activeSetId: string | null;
   readonly best: number;
   readonly nickname: string;
 }
@@ -19,7 +19,7 @@ const LEGACY_DEFAULT_NAME = '주간보고서';
 export const DEFAULT_SETTINGS: Settings = {
   name: DEFAULT_NAME,
   background: null,
-  photos: [],
+  activeSetId: null,
   best: 0,
   nickname: '',
 };
@@ -39,20 +39,15 @@ function parseSettings(value: unknown): Settings | null {
   if (
     typeof record.name !== 'string' ||
     (record.background !== null && typeof record.background !== 'string') ||
-    !Array.isArray(record.photos) ||
     typeof record.best !== 'number' ||
     !Number.isFinite(record.best)
   ) {
     return null;
   }
-  const photos = record.photos.map((photo: unknown) => parsePhotoEntry(photo));
-  if (photos.some((photo: PhotoEntry | null) => photo === null)) {
-    return null;
-  }
   return {
     name: record.name === LEGACY_DEFAULT_NAME ? DEFAULT_NAME : record.name,
     background: record.background,
-    photos: photos.filter((photo: PhotoEntry | null): photo is PhotoEntry => photo !== null),
+    activeSetId: typeof record.activeSetId === 'string' ? record.activeSetId : null,
     best: record.best,
     nickname: typeof record.nickname === 'string' ? record.nickname : '',
   };
@@ -96,4 +91,31 @@ export function saveSettings(settings: Settings): void {
     }
     throw error;
   }
+}
+
+export function takeLegacyPhotos(): PhotoEntry[] {
+  const raw = window.localStorage.getItem(STORAGE_KEY);
+  if (raw === null) {
+    return [];
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return [];
+    }
+    throw error;
+  }
+  if (typeof parsed !== 'object' || parsed === null) {
+    return [];
+  }
+  const photos = (parsed as Record<string, unknown>).photos;
+  if (!Array.isArray(photos)) {
+    return [];
+  }
+  return photos
+    .map((photo: unknown) => parsePhotoEntry(photo))
+    .filter((photo: PhotoEntry | null): photo is PhotoEntry => photo !== null)
+    .slice(0, MAX_PHOTOS);
 }

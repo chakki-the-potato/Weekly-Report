@@ -2,16 +2,12 @@ import { currentLocale, t } from '../i18n/i18n';
 import { isLocale, type Locale } from '../i18n/locale';
 import type { MessageKey } from '../i18n/messages';
 import { ImageFileError, toBackgroundDataUrl, type ImageFileProblem } from '../settings/image-files';
-import type { PhotoEntry } from '../settings/photo-entry';
-import {
-  MAX_PHOTOS,
-  StorageFullError,
-  normalizeName,
-  type Settings,
-} from '../settings/settings-store';
+import type { PhotoLibrary } from '../settings/photo-library';
+import { PhotoStorageError } from '../settings/photo-set-store';
+import { StorageFullError, normalizeName, type Settings } from '../settings/settings-store';
 import { requireElement } from './dom';
 import { PhotoCropper } from './photo-cropper';
-import { createPhotoFromFile, editPhoto } from './photo-editing';
+import { PhotoSetEditor } from './photo-set-editor';
 
 const FILLED_PREVIEW_CLASS = 'background-preview--filled';
 const IMAGE_PROBLEM_KEYS: Readonly<Record<ImageFileProblem, MessageKey>> = {
@@ -20,6 +16,7 @@ const IMAGE_PROBLEM_KEYS: Readonly<Record<ImageFileProblem, MessageKey>> = {
 };
 
 export interface SettingsHost {
+  readonly library: PhotoLibrary;
   current(): Settings;
   commit(next: Settings): void;
   changeLocale(locale: Locale): void;
@@ -40,16 +37,12 @@ export class SettingsScreen {
     'settings-background-file',
     HTMLInputElement,
   );
-  private readonly photoFile: HTMLInputElement = requireElement(
-    'settings-photo-file',
-    HTMLInputElement,
-  );
-  private readonly photoList: HTMLUListElement = requireElement('settings-photos', HTMLUListElement);
   private readonly errorText: HTMLParagraphElement = requireElement(
     'settings-error',
     HTMLParagraphElement,
   );
   private readonly cropper: PhotoCropper = new PhotoCropper();
+  private readonly photoEditor: PhotoSetEditor;
 
   constructor(private readonly host: SettingsHost) {
     requireElement('settings-back', HTMLButtonElement).addEventListener('click', () => host.back());
@@ -63,8 +56,9 @@ export class SettingsScreen {
     this.backgroundFile.addEventListener('change', () => {
       void this.run(() => this.chooseBackground());
     });
-    this.photoFile.addEventListener('change', () => {
-      void this.run(() => this.addPhotos());
+    this.photoEditor = new PhotoSetEditor(host.library, this.cropper, {
+      run: (action: () => Promise<void>) => this.run(action),
+      showError: (message: string) => this.showError(message),
     });
   }
 
@@ -75,44 +69,7 @@ export class SettingsScreen {
     this.preview.style.backgroundImage =
       settings.background === null ? '' : `url("${settings.background}")`;
     this.preview.classList.toggle(FILLED_PREVIEW_CLASS, settings.background !== null);
-    this.photoList.replaceChildren(
-      ...settings.photos.map((photo: PhotoEntry, index: number) => this.photoItem(photo, index)),
-    );
-  }
-
-  private photoItem(photo: PhotoEntry, index: number): HTMLLIElement {
-    const item = document.createElement('li');
-    item.className = 'photos__item';
-    const edit = document.createElement('button');
-    edit.type = 'button';
-    edit.className = 'photos__edit';
-    edit.setAttribute('aria-label', t('photoEditAria', { index: index + 1 }));
-    edit.addEventListener('click', () => {
-      void this.run(() => this.reeditPhoto(index));
-    });
-    const image = document.createElement('img');
-    image.className = 'photos__image';
-    image.src = photo.image;
-    image.alt = '';
-    edit.append(image);
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'photos__remove';
-    remove.setAttribute('aria-label', t('photoRemoveAria', { index: index + 1 }));
-    const mark = document.createElement('span');
-    mark.className = 'photos__remove-mark';
-    mark.setAttribute('aria-hidden', 'true');
-    mark.textContent = '×';
-    remove.append(mark);
-    remove.addEventListener('click', () => {
-      const settings = this.host.current();
-      this.apply({
-        ...settings,
-        photos: settings.photos.filter((_: PhotoEntry, photoIndex: number) => photoIndex !== index),
-      });
-    });
-    item.append(edit, remove);
-    return item;
+    this.photoEditor.render();
   }
 
   private chooseLanguage(): void {
@@ -135,39 +92,6 @@ export class SettingsScreen {
     this.apply({ ...this.host.current(), background });
   }
 
-  private async addPhotos(): Promise<void> {
-    const files: File[] = Array.from(this.photoFile.files ?? []);
-    this.photoFile.value = '';
-    const room = MAX_PHOTOS - this.host.current().photos.length;
-    if (files.length > room) {
-      this.showError(t('tooManyPhotos', { max: MAX_PHOTOS, room }));
-      return;
-    }
-    for (const file of files) {
-      const photo = await createPhotoFromFile(this.cropper, file);
-      if (photo !== null) {
-        const settings = this.host.current();
-        this.apply({ ...settings, photos: [...settings.photos, photo] });
-      }
-    }
-  }
-
-  private async reeditPhoto(index: number): Promise<void> {
-    const current = this.host.current().photos[index];
-    if (current === undefined) {
-      return;
-    }
-    const edited = await editPhoto(this.cropper, current);
-    if (edited === null) {
-      return;
-    }
-    const settings = this.host.current();
-    this.apply({
-      ...settings,
-      photos: settings.photos.map((photo: PhotoEntry, photoIndex: number) => (photoIndex === index ? edited : photo)),
-    });
-  }
-
   private apply(next: Settings): void {
     this.clearError();
     try {
@@ -187,6 +111,10 @@ export class SettingsScreen {
     try {
       await action();
     } catch (error) {
+      if (error instanceof PhotoStorageError) {
+        this.showError(t('photoSetsStorageFailed'));
+        return;
+      }
       if (error instanceof ImageFileError) {
         this.showError(`${t('imageFileUnusable', { file: error.fileName })} ${t(IMAGE_PROBLEM_KEYS[error.problem])}`);
         return;

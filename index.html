@@ -248,15 +248,42 @@
 
           <section class="panel section">
             <h2 class="section__title" data-i18n="photosTitle"></h2>
+            <p class="sub-label" data-i18n="settingsSetsLabel"></p>
+            <div id="settings-sets-scroller" class="sets-scroller">
+              <button class="sets-nav sets-nav--prev" type="button" data-i18n-aria-label="setsPrevAria"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <div id="settings-sets" class="sets" role="tablist" data-i18n-aria-label="settingsSetsLabel"></div>
+              <button class="sets-nav sets-nav--next" type="button" data-i18n-aria-label="setsNextAria"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+            </div>
+            <div class="set-name">
+              <input id="settings-set-name" class="field" type="text" maxlength="30" autocomplete="off" data-i18n-aria-label="setNameAria" />
+              <button id="settings-set-delete" class="button button--quiet" type="button" data-i18n="deleteSet"></button>
+            </div>
             <ul id="settings-photos" class="photos"></ul>
             <div class="row">
               <label class="button">
                 <span data-i18n="addPhoto"></span>
                 <input id="settings-photo-file" class="visually-hidden" type="file" accept="image/*" multiple />
               </label>
+              <label class="button">
+                <span data-i18n="takePhoto"></span>
+                <input id="settings-photo-camera" class="visually-hidden" type="file" accept="image/*" capture="user" />
+              </label>
             </div>
+            <p id="settings-photo-count" class="count"></p>
             <p class="hint" data-i18n="photosHint"></p>
           </section>
+
+
+          <dialog id="set-delete-dialog" class="dialog" aria-labelledby="set-delete-title">
+            <form method="dialog" class="dialog__body">
+              <p id="set-delete-title" class="dialog__title" data-i18n="deleteSetTitle"></p>
+              <p class="dialog__text" data-i18n="deleteSetText"></p>
+              <div class="dialog__actions">
+                <button class="button" value="cancel" type="submit" autofocus data-i18n="deleteSetCancel"></button>
+                <button class="button button--primary" value="delete" type="submit" data-i18n="deleteSetConfirm"></button>
+              </div>
+            </form>
+          </dialog>
 
           <p id="settings-error" class="error" role="alert" hidden></p>
 

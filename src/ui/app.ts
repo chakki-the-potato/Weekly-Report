@@ -7,6 +7,7 @@ import { paintEvolutionStrip, stripValues } from '../render/evolution-strip';
 import { paintStartPreview } from '../render/start-preview';
 import { loadImages } from '../settings/image-files';
 import type { PhotoEntry } from '../settings/photo-entry';
+import { PhotoLibrary } from '../settings/photo-library';
 import { DEFAULT_NAME, loadSettings, saveSettings, type Settings } from '../settings/settings-store';
 import { readChallengeScore } from './challenge-link';
 import { requireElement } from './dom';
@@ -43,9 +44,14 @@ export class App {
   private readonly challenge: number | null = readChallengeScore(window.location.search);
   private readonly nicknameInput: HTMLInputElement = requireElement('start-nickname', HTMLInputElement);
   private readonly leaderboardDialog: LeaderboardDialog = new LeaderboardDialog();
+  private readonly library: PhotoLibrary = new PhotoLibrary({
+    activeSetId: () => this.settings.activeSetId,
+    setActiveSetId: (id: string) => this.commit({ ...this.settings, activeSetId: id }),
+  });
+  private libraryLoaded: Promise<void> = Promise.resolve();
   private readonly shareDialog: ShareDialog = new ShareDialog(
     () => this.settings.best,
-    () => loadImages(this.settings.photos.map((photo: PhotoEntry) => photo.image)),
+    () => this.activeImages(),
   );
   private readonly gameScreen: GameScreen = new GameScreen({
     best: () => this.settings.best,
@@ -60,6 +66,7 @@ export class App {
     renderReport(currentLocale(), this.displayName(), new Date()),
   );
   private readonly settingsScreen: SettingsScreen = new SettingsScreen({
+    library: this.library,
     current: () => this.settings,
     commit: (next: Settings) => this.commit(next),
     changeLocale: (locale: Locale) => this.changeLocale(locale),
@@ -90,6 +97,7 @@ export class App {
     );
     setLocale(loadLocale());
     this.applyLocale();
+    this.libraryLoaded = this.library.load().then(() => this.settingsScreen.refresh());
     this.show('start');
     if (this.challenge !== null) {
       trackEvent('challenge_visit');
@@ -134,9 +142,14 @@ export class App {
   }
 
   private async play(): Promise<void> {
-    const images = await loadImages(this.settings.photos.map((photo: PhotoEntry) => photo.image));
+    const images = await this.activeImages();
     this.show('game');
     this.gameScreen.start(images);
+  }
+
+  private async activeImages(): Promise<readonly HTMLImageElement[]> {
+    await this.libraryLoaded;
+    return loadImages(this.library.activePhotos().map((photo: PhotoEntry) => photo.image));
   }
 
   private commit(next: Settings): void {
