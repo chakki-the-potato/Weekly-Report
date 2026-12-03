@@ -35,7 +35,7 @@ export const ko = {
   howToMerge: '손을 떼면 떨어지고, 같은 과일끼리 닿으면 다음 과일로 합쳐집니다.',
   howToEnd: '쌓인 과일이 판 위로 넘치면 끝납니다.',
   howToHide: '스페이스바나 맨 위 파란 줄을 누르면 차트 화면으로 바뀌고, 다시 누르면 돌아옵니다.',
-  howToDocument: '보고서 자리에 내 워드·PDF를 끌어다 놓으면 내 문서로 바뀌고, 직접 고칠 수도 있습니다.',
+  howToDocument: '보고서 위쪽 "삽입"을 누르거나 파일을 끌어다 놓으면 내 워드·PDF로 바뀌고, 직접 고칠 수도 있습니다.',
   mergeOrderTitle: '합쳐지는 순서',
   mergeOrderAria: '합쳐지는 순서: {values}',
   startPlay: '시작',

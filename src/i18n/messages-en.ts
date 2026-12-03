@@ -37,7 +37,7 @@ export const en: Readonly<Record<keyof typeof ko, string>> = {
   howToMerge: 'Let go and it drops. Two of the same fruit merge into the next one when they touch.',
   howToEnd: 'The run ends when the pile spills over the top of the board.',
   howToHide: 'Press the space bar or the blue bar at the top to switch to a chart. Press again to come back.',
-  howToDocument: 'Drop your own Word file or PDF onto the report to use it instead, and edit it right there.',
+  howToDocument: 'Tap "Insert" above the report, or drop a file onto it, to use your own Word file or PDF and edit it right there.',
   mergeOrderTitle: 'Merge order',
   mergeOrderAria: 'Merge order: {values}',
   startPlay: 'Start',

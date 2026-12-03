@@ -38,6 +38,7 @@ export class DocumentController {
     new DocumentDrop(requireElement('docwin', HTMLElement), (file: File) => {
       void this.importFile(file);
     });
+    requireElement('ribbon-insert', HTMLButtonElement).addEventListener('click', () => this.section.open());
   }
 
   render(): void {

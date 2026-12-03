@@ -30,6 +30,10 @@ export class DocumentSection {
     });
   }
 
+  open(): void {
+    this.fileInput.click();
+  }
+
   show(stored: StoredDocument | null): void {
     this.current.hidden = stored === null;
     this.current.textContent = stored === null ? '' : t('documentCurrent', { file: stored.fileName });
