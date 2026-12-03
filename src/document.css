@@ -41,15 +41,20 @@
   font-weight: 600;
 }
 
-.page--imported {
+.document-sheets {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  outline: none;
   cursor: text;
 }
 
-.page--imported:focus {
-  outline: none;
-  box-shadow:
-    0 0 0 1px var(--accent),
-    0 2px 6px oklch(0.2 0.02 260 / 0.12);
+@media (max-width: 1039px) {
+  .docwin .page--imported {
+    min-height: 560px;
+  }
 }
 
 .page--imported img {

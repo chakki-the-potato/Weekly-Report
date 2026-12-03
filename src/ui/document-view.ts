@@ -1,16 +1,15 @@
 import { t } from '../i18n/i18n';
 import type { StoredDocument } from '../document/document-store';
 import { applyReportClasses, sanitizeHtml } from '../document/sanitize-html';
+import { DocumentPages } from './document-pages';
 import { requireElement } from './dom';
-
-const IMPORTED_PAGE_CLASS = 'page page--imported';
 
 /** Draws the document area: the bar above the page, and either the built-in report or the user's editable document. */
 export class DocumentView {
   private readonly pages: HTMLDivElement = requireElement('report-pages', HTMLDivElement);
   private readonly message: HTMLParagraphElement = document.createElement('p');
   private bar: HTMLDivElement = document.createElement('div');
-  private page: HTMLElement | null = null;
+  private sheets: DocumentPages | null = null;
 
   constructor(private readonly edited: (html: string) => void) {
     this.message.className = 'document-bar__message';
@@ -19,11 +18,12 @@ export class DocumentView {
   }
 
   get editablePage(): HTMLElement | null {
-    return this.page;
+    return this.sheets?.root ?? null;
   }
 
   showReportBar(): void {
-    this.page = null;
+    this.sheets?.destroy();
+    this.sheets = null;
     this.bar = this.createBar();
     this.bar.hidden = this.message.hidden;
     this.pages.prepend(this.bar);
@@ -38,17 +38,15 @@ export class DocumentView {
     note.className = 'document-bar__note';
     note.textContent = t('documentEditNote');
     this.bar.prepend(name, note);
-    const page = document.createElement('article');
-    page.className = IMPORTED_PAGE_CLASS;
-    page.contentEditable = 'true';
-    page.spellcheck = false;
-    page.append(sanitizeHtml(stored.html));
-    page.addEventListener('input', () => {
-      applyReportClasses(page);
-      this.edited(page.innerHTML);
+    this.sheets?.destroy();
+    const sheets = new DocumentPages(sanitizeHtml(stored.html));
+    sheets.root.addEventListener('input', () => {
+      applyReportClasses(sheets.root);
+      sheets.schedule();
+      this.edited(sheets.html());
     });
-    this.page = page;
-    this.pages.replaceChildren(this.bar, page);
+    this.sheets = sheets;
+    this.pages.replaceChildren(this.bar, sheets.root);
   }
 
   showMessage(text: string): void {
@@ -60,7 +58,7 @@ export class DocumentView {
   clearMessage(): void {
     this.message.textContent = '';
     this.message.hidden = true;
-    if (this.page === null) {
+    if (this.sheets === null) {
       this.bar.hidden = true;
     }
   }
