@@ -1,9 +1,7 @@
-import { cropPhotoToDataUrl, decodeDataUrl, decodeImage, toPhotoSourceDataUrl } from '../settings/image-files';
-import type { PhotoEntry } from '../settings/photo-entry';
 import { MAX_PHOTO_DATA_URL_LENGTH } from './protocol';
 
-const PROFILE_PHOTO_SIDE = 64;
-const PROFILE_PHOTO_QUALITY = 0.7;
+const PROFILE_PHOTO_SIDE = 192;
+const PROFILE_PHOTO_QUALITY = 0.8;
 const PROFILE_PHOTO_TYPE = 'image/jpeg';
 
 export class ProfilePhotoError extends Error {
@@ -43,19 +41,4 @@ export async function shrinkProfilePhoto(dataUrl: string): Promise<string> {
     throw new ProfilePhotoError(shrunk.length);
   }
   return shrunk;
-}
-
-export async function photoFromFile(file: File): Promise<PhotoEntry> {
-  const original = await decodeImage(file);
-  const source = toPhotoSourceDataUrl(original);
-  original.close();
-  const bitmap = await decodeDataUrl(source);
-  try {
-    const side = Math.min(bitmap.width, bitmap.height);
-    const x = (bitmap.width - side) / 2;
-    const y = (bitmap.height - side) / 2;
-    return { image: cropPhotoToDataUrl(bitmap, x, y, side), source, crop: { x, y, side } };
-  } finally {
-    bitmap.close();
-  }
 }

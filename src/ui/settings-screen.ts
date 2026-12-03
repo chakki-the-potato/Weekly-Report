@@ -6,8 +6,9 @@ import type { PhotoLibrary } from '../settings/photo-library';
 import { PhotoStorageError } from '../settings/photo-set-store';
 import { StorageFullError, normalizeName, type Settings } from '../settings/settings-store';
 import { requireElement } from './dom';
-import { PhotoCropper } from './photo-cropper';
+import type { PhotoCropper } from './photo-cropper';
 import { PhotoSetEditor } from './photo-set-editor';
+import type { PoolPicker } from './pool-picker';
 
 const FILLED_PREVIEW_CLASS = 'background-preview--filled';
 const IMAGE_PROBLEM_KEYS: Readonly<Record<ImageFileProblem, MessageKey>> = {
@@ -17,6 +18,8 @@ const IMAGE_PROBLEM_KEYS: Readonly<Record<ImageFileProblem, MessageKey>> = {
 
 export interface SettingsHost {
   readonly library: PhotoLibrary;
+  readonly cropper: PhotoCropper;
+  readonly poolPicker: PoolPicker;
   current(): Settings;
   commit(next: Settings): void;
   changeLocale(locale: Locale): void;
@@ -41,7 +44,6 @@ export class SettingsScreen {
     'settings-error',
     HTMLParagraphElement,
   );
-  private readonly cropper: PhotoCropper = new PhotoCropper();
   private readonly photoEditor: PhotoSetEditor;
 
   constructor(private readonly host: SettingsHost) {
@@ -56,7 +58,7 @@ export class SettingsScreen {
     this.backgroundFile.addEventListener('change', () => {
       void this.run(() => this.chooseBackground());
     });
-    this.photoEditor = new PhotoSetEditor(host.library, this.cropper, {
+    this.photoEditor = new PhotoSetEditor(host.library, host.cropper, host.poolPicker, {
       run: (action: () => Promise<void>) => this.run(action),
       showError: (message: string) => this.showError(message),
     });

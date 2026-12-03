@@ -2,6 +2,8 @@ import type { GameSync } from '../game/game';
 import { t } from '../i18n/i18n';
 import { loadImages } from '../settings/image-files';
 import type { PhotoLibrary } from '../settings/photo-library';
+import type { PhotoCropper } from './photo-cropper';
+import type { PoolPicker } from './pool-picker';
 import { RoomCreateError, VersusConnection, createRoom, type ConnectionState } from '../versus/connection';
 import { clearMatch, loadMatch } from '../versus/local-save';
 import { forgetRoom, playerId, rememberRoom, rememberedRoom, takeRoomFromUrl } from '../versus/player-identity';
@@ -30,6 +32,8 @@ export type AwayReason = 'cover' | 'hidden';
 
 export interface VersusScreenHost {
   readonly library: PhotoLibrary;
+  readonly cropper: PhotoCropper;
+  readonly poolPicker: PoolPicker;
   libraryReady(): Promise<void>;
   playerName(): string;
   show(): void;
@@ -70,6 +74,8 @@ export class VersusScreen {
     });
     this.lobby = new VersusLobby({
       library: host.library,
+      cropper: host.cropper,
+      poolPicker: host.poolPicker,
       libraryReady: () => host.libraryReady(),
       sendProfile: (name: string, photos: readonly string[]) => this.send({ type: 'profile', name, photos }),
       sendReady: (ready: boolean) => this.send({ type: 'ready', ready }),

@@ -1,5 +1,7 @@
 import { t } from '../i18n/i18n';
 import type { PhotoLibrary } from '../settings/photo-library';
+import type { PhotoCropper } from './photo-cropper';
+import type { PoolPicker } from './pool-picker';
 import { fruitOf } from '../render/fruit-skins';
 import { roomLink } from '../versus/player-identity';
 import { MAX_PLAYER_PHOTOS, type PlayerInfo, type RoomView, type Seat } from '../versus/protocol';
@@ -14,6 +16,8 @@ const ME_ROW_ATTRIBUTE = 'data-me';
 
 export interface VersusLobbyHost {
   readonly library: PhotoLibrary;
+  readonly cropper: PhotoCropper;
+  readonly poolPicker: PoolPicker;
   libraryReady(): Promise<void>;
   sendProfile(name: string, photos: readonly string[]): void;
   sendReady(ready: boolean): void;
@@ -41,7 +45,13 @@ export class VersusLobby {
   private profileTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly host: VersusLobbyHost) {
-    this.picker = new VersusPhotoPicker(host.library, () => host.libraryReady(), () => this.scheduleProfile());
+    this.picker = new VersusPhotoPicker({
+      library: host.library,
+      cropper: host.cropper,
+      poolPicker: host.poolPicker,
+      libraryReady: () => host.libraryReady(),
+      changed: () => this.scheduleProfile(),
+    });
     this.nameInput.addEventListener('input', () => {
       this.renderMyName();
       this.scheduleProfile();

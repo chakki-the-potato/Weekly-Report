@@ -220,7 +220,7 @@
                 <span data-i18n="addPhoto"></span>
                 <input id="versus-photo-file" class="visually-hidden" type="file" accept="image/*" multiple />
               </label>
-              <label class="button">
+              <label class="button camera-only">
                 <span data-i18n="takePhoto"></span>
                 <input id="versus-photo-camera" class="visually-hidden" type="file" accept="image/*" capture="user" />
               </label>
@@ -385,7 +385,7 @@
                 <span data-i18n="addPhoto"></span>
                 <input id="settings-photo-file" class="visually-hidden" type="file" accept="image/*" multiple />
               </label>
-              <label class="button">
+              <label class="button camera-only">
                 <span data-i18n="takePhoto"></span>
                 <input id="settings-photo-camera" class="visually-hidden" type="file" accept="image/*" capture="user" />
               </label>
@@ -414,23 +414,37 @@
           </p>
         </div>
 
-        <dialog id="crop-dialog" class="dialog crop" aria-labelledby="crop-title">
-          <div class="dialog__body">
-            <p id="crop-title" class="dialog__title" data-i18n="cropTitle"></p>
-            <p class="dialog__text" data-i18n="cropText"></p>
-            <canvas id="crop-stage" class="crop__stage" tabindex="0" data-i18n-aria-label="cropAria"></canvas>
-            <label class="crop__zoom">
-              <span data-i18n="cropZoom"></span>
-              <input id="crop-zoom" type="range" min="1" max="4" step="0.01" value="1" />
-            </label>
-            <div class="dialog__actions">
-              <button id="crop-cancel" class="button" type="button" data-i18n="cropCancel"></button>
-              <button id="crop-apply" class="button button--primary" type="button" data-i18n="cropApply"></button>
-            </div>
-          </div>
-        </dialog>
       </section>
     </main>
+
+    <dialog id="crop-dialog" class="dialog crop" aria-labelledby="crop-title">
+      <div class="dialog__body">
+        <p id="crop-title" class="dialog__title" data-i18n="cropTitle"></p>
+        <p class="dialog__text" data-i18n="cropText"></p>
+        <canvas id="crop-stage" class="crop__stage" tabindex="0" data-i18n-aria-label="cropAria"></canvas>
+        <label class="crop__zoom">
+          <span data-i18n="cropZoom"></span>
+          <input id="crop-zoom" type="range" min="1" max="4" step="0.01" value="1" />
+        </label>
+        <div class="dialog__actions">
+          <button id="crop-cancel" class="button" type="button" data-i18n="cropCancel"></button>
+          <button id="crop-apply" class="button button--primary" type="button" data-i18n="cropApply"></button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="pool-dialog" class="dialog" aria-labelledby="pool-title">
+      <div class="dialog__body">
+        <p id="pool-title" class="dialog__title" data-i18n="poolPickTitle"></p>
+        <p class="dialog__text" data-i18n="poolPickText"></p>
+        <p id="pool-empty" class="dialog__text" data-i18n="poolPickEmpty" hidden></p>
+        <ul id="pool-list" class="picks pool__list"></ul>
+        <div class="dialog__actions">
+          <button id="pool-cancel" class="button" type="button" data-i18n="poolPickCancel"></button>
+          <button id="pool-apply" class="button button--primary" type="button"></button>
+        </div>
+      </div>
+    </dialog>
 
     <dialog id="share-dialog" class="dialog share" aria-labelledby="share-dialog-title">
       <div class="dialog__body">

@@ -4,10 +4,13 @@ import { ImageFileError, type ImageFileProblem } from '../settings/image-files';
 import type { PhotoEntry } from '../settings/photo-entry';
 import type { PhotoLibrary } from '../settings/photo-library';
 import { PhotoStorageError, type PhotoSet } from '../settings/photo-set-store';
-import { MAX_PHOTOS } from '../settings/settings-store';
 import { MAX_PLAYER_PHOTOS } from '../versus/protocol';
-import { ProfilePhotoError, photoFromFile, shrinkProfilePhoto } from '../versus/profile-photo';
+import { ProfilePhotoError, shrinkProfilePhoto } from '../versus/profile-photo';
 import { requireElement } from './dom';
+import type { PhotoCropper } from './photo-cropper';
+import { createPhotoFromFile } from './photo-editing';
+import { createPhotoSlot } from './photo-slot';
+import type { PoolPicker } from './pool-picker';
 import { attachSetScroller } from './set-scroller';
 
 const ACTIVE_CHIP_CLASS = 'is-active';
@@ -18,6 +21,14 @@ const IMAGE_PROBLEM_KEYS: Readonly<Record<ImageFileProblem, MessageKey>> = {
   notImage: 'imageNotImage',
   unreadable: 'imageUnreadable',
 };
+
+export interface VersusPhotoPickerHost {
+  readonly library: PhotoLibrary;
+  readonly cropper: PhotoCropper;
+  readonly poolPicker: PoolPicker;
+  libraryReady(): Promise<void>;
+  changed(): void;
+}
 
 interface PickedPhoto {
   readonly image: string;
@@ -35,11 +46,10 @@ export class VersusPhotoPicker {
   private picks: readonly PickedPhoto[] = [];
   private readonly pending: Set<string> = new Set<string>();
 
-  constructor(
-    private readonly library: PhotoLibrary,
-    private readonly libraryReady: () => Promise<void>,
-    private readonly changed: () => void,
-  ) {
+  private readonly library: PhotoLibrary;
+
+  constructor(private readonly host: VersusPhotoPickerHost) {
+    this.library = host.library;
     attachSetScroller(requireElement('versus-sets-scroller', HTMLDivElement));
     for (const input of [this.photoFile, this.cameraFile]) {
       input.addEventListener('change', () => {
@@ -54,7 +64,7 @@ export class VersusPhotoPicker {
     this.browsingId = null;
     this.clearError();
     this.render();
-    void this.libraryReady().then(() => this.render());
+    void this.host.libraryReady().then(() => this.render());
   }
 
   shrunkPicks(): string[] {
@@ -81,10 +91,38 @@ export class VersusPhotoPicker {
     this.browsingId = shown?.id ?? null;
     this.count.textContent = t('versusPickCount', { count: this.picks.length, max: MAX_PLAYER_PHOTOS });
     this.chips.replaceChildren(...this.library.sets().map((set: PhotoSet) => this.chip(set, set.id === shown?.id)));
-    const photos = shown?.photos ?? [];
-    this.list.replaceChildren(
-      ...photos.map((photo: PhotoEntry, index: number) => this.item(shown?.name ?? '', photo, index)),
-    );
+    if (shown === null) {
+      this.list.replaceChildren();
+      return;
+    }
+    const items = shown.photos.map((photo: PhotoEntry, index: number) => this.item(shown.name, photo, index));
+    if (shown.photos.length < this.library.maxPhotos(shown.id)) {
+      items.push(this.slot(shown));
+    }
+    this.list.replaceChildren(...items);
+  }
+
+  private slot(set: PhotoSet): HTMLLIElement {
+    if (this.library.isPool(set.id)) {
+      return createPhotoSlot(t('photoSlotUploadAria'), () => this.photoFile.click());
+    }
+    return createPhotoSlot(t('photoSlotPoolAria'), () => {
+      void this.run(() => this.addFromPool(set.id));
+    });
+  }
+
+  private photosOf(id: string): readonly PhotoEntry[] {
+    return this.library.sets().find((set: PhotoSet) => set.id === id)?.photos ?? [];
+  }
+
+  private async addFromPool(id: string): Promise<void> {
+    const current = this.photosOf(id);
+    const room = this.library.maxPhotos(id) - current.length;
+    const chosen = await this.host.poolPicker.choose(this.library.pool().photos, current, room);
+    if (chosen.length > 0) {
+      await this.library.update(id, { photos: [...this.photosOf(id), ...chosen] });
+      this.render();
+    }
   }
 
   private chip(set: PhotoSet, isActive: boolean): HTMLButtonElement {
@@ -142,7 +180,7 @@ export class VersusPhotoPicker {
     if (this.isPicked(image)) {
       this.picks = this.picks.filter((pick: PickedPhoto) => pick.image !== image);
       this.render();
-      this.changed();
+      this.host.changed();
       return;
     }
     await this.pick(image);
@@ -162,26 +200,28 @@ export class VersusPhotoPicker {
       this.pending.delete(image);
     }
     this.render();
-    this.changed();
+    this.host.changed();
   }
 
   private async addPhotos(input: HTMLInputElement): Promise<void> {
     const files: File[] = Array.from(input.files ?? []);
     input.value = '';
-    await this.libraryReady();
+    await this.host.libraryReady();
     const shown = this.browsing();
     if (shown === null || files.length === 0) {
       return;
     }
-    const room = MAX_PHOTOS - shown.photos.length;
+    const room = this.library.uploadRoom(shown.id);
     if (files.length > room) {
-      this.showError(t('tooManyPhotos', { max: MAX_PHOTOS, room }));
+      this.showError(t('tooManyPhotos', { max: this.library.maxPhotos(shown.id), room }));
       return;
     }
     for (const file of files) {
-      const photo = await photoFromFile(file);
-      const current = this.library.sets().find((set: PhotoSet) => set.id === shown.id)?.photos ?? [];
-      await this.library.update(shown.id, { photos: [...current, photo] });
+      const photo = await createPhotoFromFile(this.host.cropper, file);
+      if (photo === null) {
+        continue;
+      }
+      await this.library.update(shown.id, { photos: [...this.photosOf(shown.id), photo] });
       this.render();
       await this.pick(photo.image);
     }

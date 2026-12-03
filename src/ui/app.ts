@@ -17,6 +17,8 @@ import { renderReport } from './report-document';
 import { GameScreen } from './game-screen';
 import { HideMode } from './hide-mode';
 import { LeaderboardDialog } from './leaderboard-dialog';
+import { PhotoCropper } from './photo-cropper';
+import { PoolPicker } from './pool-picker';
 import { SettingsScreen } from './settings-screen';
 import { ShareDialog } from './share-dialog';
 import { VersusScreen } from './versus-screen';
@@ -67,8 +69,12 @@ export class App {
   private readonly documents: DocumentController = new DocumentController(() =>
     renderReport(currentLocale(), this.displayName(), new Date()),
   );
+  private readonly cropper: PhotoCropper = new PhotoCropper();
+  private readonly poolPicker: PoolPicker = new PoolPicker();
   private readonly settingsScreen: SettingsScreen = new SettingsScreen({
     library: this.library,
+    cropper: this.cropper,
+    poolPicker: this.poolPicker,
     current: () => this.settings,
     commit: (next: Settings) => this.commit(next),
     changeLocale: (locale: Locale) => this.changeLocale(locale),
@@ -76,6 +82,8 @@ export class App {
   });
   private readonly versusScreen: VersusScreen = new VersusScreen({
     library: this.library,
+    cropper: this.cropper,
+    poolPicker: this.poolPicker,
     libraryReady: () => this.libraryLoaded,
     playerName: () => this.settings.nickname || this.settings.name,
     show: () => this.show('versus'),

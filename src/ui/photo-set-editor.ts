@@ -2,10 +2,12 @@ import { t } from '../i18n/i18n';
 import type { PhotoLibrary } from '../settings/photo-library';
 import type { PhotoEntry } from '../settings/photo-entry';
 import type { PhotoSet } from '../settings/photo-set-store';
-import { MAX_PHOTOS, normalizeName } from '../settings/settings-store';
+import { normalizeName } from '../settings/settings-store';
 import { requireElement } from './dom';
 import type { PhotoCropper } from './photo-cropper';
 import { createPhotoFromFile, editPhoto } from './photo-editing';
+import { createPhotoSlot } from './photo-slot';
+import type { PoolPicker } from './pool-picker';
 import { attachSetScroller } from './set-scroller';
 
 const ACTIVE_CHIP_CLASS = 'is-active';
@@ -29,6 +31,7 @@ export class PhotoSetEditor {
   constructor(
     private readonly library: PhotoLibrary,
     private readonly cropper: PhotoCropper,
+    private readonly poolPicker: PoolPicker,
     private readonly host: PhotoSetEditorHost,
   ) {
     attachSetScroller(requireElement('settings-sets-scroller', HTMLDivElement));
@@ -61,12 +64,34 @@ export class PhotoSetEditor {
       ...sets.map((set: PhotoSet) => this.setChip(set, set.id === active.id)),
       this.newSetChip(),
     );
+    const isPool = this.library.isPool(active.id);
     this.nameInput.value = active.name;
-    this.deleteButton.hidden = sets.length <= 1;
-    this.count.textContent = t('photoCount', { count: active.photos.length, max: MAX_PHOTOS });
-    this.photoList.replaceChildren(
-      ...active.photos.map((photo: PhotoEntry, index: number) => this.photoItem(active, photo, index)),
-    );
+    this.nameInput.disabled = isPool;
+    this.deleteButton.hidden = isPool || sets.length <= 2;
+    this.count.textContent = t('photoCount', { count: active.photos.length, max: this.library.maxPhotos(active.id) });
+    const items = active.photos.map((photo: PhotoEntry, index: number) => this.photoItem(active, photo, index));
+    if (active.photos.length < this.library.maxPhotos(active.id)) {
+      items.push(this.slot(active));
+    }
+    this.photoList.replaceChildren(...items);
+  }
+
+  private slot(set: PhotoSet): HTMLLIElement {
+    if (this.library.isPool(set.id)) {
+      return createPhotoSlot(t('photoSlotUploadAria'), () => this.photoFile.click());
+    }
+    return createPhotoSlot(t('photoSlotPoolAria'), () => {
+      void this.host.run(() => this.addFromPool(set.id));
+    });
+  }
+
+  private async addFromPool(id: string): Promise<void> {
+    const current = this.photosOf(id);
+    const room = this.library.maxPhotos(id) - current.length;
+    const chosen = await this.poolPicker.choose(this.library.pool().photos, current, room);
+    if (chosen.length > 0) {
+      await this.replacePhotos(id, [...this.photosOf(id), ...chosen]);
+    }
   }
 
   private setChip(set: PhotoSet, isActive: boolean): HTMLButtonElement {
@@ -143,7 +168,7 @@ export class PhotoSetEditor {
   }
 
   private async createSet(): Promise<void> {
-    await this.library.create(t('newSetName', { n: this.library.sets().length + 1 }));
+    await this.library.create(t('newSetName', { n: this.library.sets().length }));
     this.render();
   }
 
@@ -175,9 +200,9 @@ export class PhotoSetEditor {
     if (active === null) {
       return;
     }
-    const room = MAX_PHOTOS - active.photos.length;
+    const room = this.library.uploadRoom(active.id);
     if (files.length > room) {
-      this.host.showError(t('tooManyPhotos', { max: MAX_PHOTOS, room }));
+      this.host.showError(t('tooManyPhotos', { max: this.library.maxPhotos(active.id), room }));
       return;
     }
     for (const file of files) {
@@ -197,9 +222,7 @@ export class PhotoSetEditor {
     if (edited === null) {
       return;
     }
-    await this.replacePhotos(
-      id,
-      this.photosOf(id).map((photo: PhotoEntry, photoIndex: number) => (photoIndex === index ? edited : photo)),
-    );
+    await this.library.replacePhoto(current.image, edited);
+    this.render();
   }
 }
