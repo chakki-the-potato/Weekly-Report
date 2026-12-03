@@ -11,6 +11,7 @@ import { DEFAULT_NAME, loadSettings, saveSettings, type Settings } from '../sett
 import { readChallengeScore } from './challenge-link';
 import { requireElement } from './dom';
 import { trackEvent } from './event-tracker';
+import { DocumentController } from './document-controller';
 import { renderReport } from './report-document';
 import { GameScreen } from './game-screen';
 import { HideMode } from './hide-mode';
@@ -55,6 +56,9 @@ export class App {
     nickname: () => this.settings.nickname,
     ranking: (highlightId: number | null) => this.leaderboardDialog.open(highlightId),
   });
+  private readonly documents: DocumentController = new DocumentController(() =>
+    renderReport(currentLocale(), this.displayName(), new Date()),
+  );
   private readonly settingsScreen: SettingsScreen = new SettingsScreen({
     current: () => this.settings,
     commit: (next: Settings) => this.commit(next),
@@ -169,14 +173,18 @@ export class App {
   }
 
   private applySettings(): void {
-    const name = this.settings.name === DEFAULT_NAME ? t('defaultName') : this.settings.name;
+    const name = this.displayName();
     document.title = name;
     this.title.textContent = name;
     this.appTitle.textContent = name;
-    renderReport(currentLocale(), name, new Date());
+    this.documents.render();
     this.best.hidden = this.settings.best === 0;
     this.best.textContent = t('bestScore', { score: formatNumber(this.settings.best) });
     document.body.style.backgroundImage =
       this.settings.background === null ? '' : `url("${this.settings.background}")`;
+  }
+
+  private displayName(): string {
+    return this.settings.name === DEFAULT_NAME ? t('defaultName') : this.settings.name;
   }
 }

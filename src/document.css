@@ -1,0 +1,156 @@
+.docwin {
+  position: relative;
+}
+
+.document-section {
+  display: none;
+}
+
+@media (min-width: 1040px) {
+  .document-section {
+    display: flex;
+  }
+}
+
+.document-section__current {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.document-bar {
+  flex: none;
+  width: min(680px, 100%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.document-bar__name {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.document-bar__note {
+  flex: 1 1 240px;
+}
+
+.document-bar__message {
+  flex: 1 0 100%;
+  order: 1;
+  margin: 0;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.page--imported {
+  cursor: text;
+}
+
+.page--imported:focus {
+  outline: none;
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 2px 6px oklch(0.2 0.02 260 / 0.12);
+}
+
+.page--imported img {
+  max-width: 100%;
+  height: auto;
+}
+
+.page--imported td > p:last-child,
+.page--imported th > p:last-child {
+  margin-bottom: 0;
+}
+
+.page--imported li {
+  margin-bottom: 4px;
+}
+
+.document-drop,
+.document-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.document-drop {
+  background: oklch(0.5 0.17 258 / 0.1);
+  pointer-events: none;
+}
+
+.document-drop__box {
+  padding: 32px 44px;
+  border: 2px dashed var(--accent);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+  box-shadow: 0 8px 24px oklch(0.2 0.02 260 / 0.15);
+}
+
+.document-drop__title {
+  margin: 0 0 6px;
+  color: var(--accent-strong);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.document-drop__types {
+  margin: 0;
+  color: var(--muted);
+}
+
+.document-loading {
+  background: oklch(0.925 0.006 255 / 0.85);
+  color: var(--muted);
+  font-size: 15px;
+}
+
+:where(.ribbon) button {
+  margin: 0;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ribbon .ribbon__glyph,
+.ribbon .ribbon__icon {
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+}
+
+.ribbon button:disabled {
+  cursor: default;
+}
+
+.ribbon button:not(:disabled):hover {
+  background-color: var(--accent-soft);
+}
+
+.ribbon button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.steps__document {
+  display: none;
+}
+
+@media (min-width: 1040px) {
+  .steps__document {
+    display: list-item;
+  }
+}

@@ -16,6 +16,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/document.css" />
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-QW4W7RCYZC"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -34,35 +35,35 @@
         <path d="M14 3v5h5M9 13h6M9 17h4"></path>
       </svg>
       <span id="app-title" class="appbar__title"></span>
-      <span class="appbar__status" data-i18n="appbarSaved"></span>
+      <span id="appbar-status" class="appbar__status" data-i18n="appbarSaved"></span>
     </header>
 
     <main class="workspace">
-      <section class="docwin" data-i18n-aria-label="docAria">
-        <div class="ribbon" aria-hidden="true">
-          <div class="ribbon__tabs">
+      <section id="docwin" class="docwin" data-i18n-aria-label="docAria">
+        <div id="ribbon" class="ribbon">
+          <div class="ribbon__tabs" aria-hidden="true">
             <span data-i18n="ribbonFile"></span><span class="ribbon__tab--active" data-i18n="ribbonHome"></span><span data-i18n="ribbonInsert"></span><span data-i18n="ribbonDesign"></span><span data-i18n="ribbonLayout"></span><span data-i18n="ribbonReferences"></span><span data-i18n="ribbonReview"></span><span data-i18n="ribbonView"></span>
           </div>
           <div class="ribbon__tools">
             <div class="ribbon__group">
-              <span class="ribbon__select ribbon__select--font" data-i18n="ribbonFont"></span>
-              <span class="ribbon__select ribbon__select--size">10.5</span>
-              <span class="ribbon__glyph ribbon__glyph--bold" data-i18n="ribbonBold"></span>
-              <span class="ribbon__glyph ribbon__glyph--italic" data-i18n="ribbonItalic"></span>
-              <span class="ribbon__glyph ribbon__glyph--underline" data-i18n="ribbonUnderline"></span>
-              <span class="ribbon__glyph ribbon__glyph--strike" data-i18n="ribbonStrike"></span>
+              <span class="ribbon__select ribbon__select--font" data-i18n="ribbonFont" aria-hidden="true"></span>
+              <span class="ribbon__select ribbon__select--size" aria-hidden="true">10.5</span>
+              <button class="ribbon__glyph ribbon__glyph--bold" type="button" data-command="bold" data-i18n="ribbonBold" data-i18n-aria-label="ribbonBoldLabel" disabled></button>
+              <button class="ribbon__glyph ribbon__glyph--italic" type="button" data-command="italic" data-i18n="ribbonItalic" data-i18n-aria-label="ribbonItalicLabel" disabled></button>
+              <button class="ribbon__glyph ribbon__glyph--underline" type="button" data-command="underline" data-i18n="ribbonUnderline" data-i18n-aria-label="ribbonUnderlineLabel" disabled></button>
+              <button class="ribbon__glyph ribbon__glyph--strike" type="button" data-command="strikeThrough" data-i18n="ribbonStrike" data-i18n-aria-label="ribbonStrikeLabel" disabled></button>
             </div>
             <div class="ribbon__group">
-              <span class="ribbon__icon ribbon__icon--left"></span>
-              <span class="ribbon__icon ribbon__icon--center"></span>
-              <span class="ribbon__icon ribbon__icon--justify"></span>
-              <span class="ribbon__icon ribbon__icon--list"></span>
+              <button class="ribbon__icon ribbon__icon--left" type="button" data-command="justifyLeft" data-i18n-aria-label="ribbonAlignLeftLabel" disabled></button>
+              <button class="ribbon__icon ribbon__icon--center" type="button" data-command="justifyCenter" data-i18n-aria-label="ribbonAlignCenterLabel" disabled></button>
+              <button class="ribbon__icon ribbon__icon--justify" type="button" data-command="justifyFull" data-i18n-aria-label="ribbonAlignJustifyLabel" disabled></button>
+              <button class="ribbon__icon ribbon__icon--list" type="button" data-command="insertUnorderedList" data-i18n-aria-label="ribbonListLabel" disabled></button>
             </div>
             <div class="ribbon__group ribbon__styles">
-              <span class="ribbon__style" data-i18n="styleNormal"></span>
-              <span class="ribbon__style ribbon__style--h1" data-i18n="styleHeading1"></span>
-              <span class="ribbon__style ribbon__style--h2" data-i18n="styleHeading2"></span>
-              <span class="ribbon__style" data-i18n="styleEmphasis"></span>
+              <button class="ribbon__style" type="button" data-command="formatBlock" data-value="p" data-i18n="styleNormal" disabled></button>
+              <button class="ribbon__style ribbon__style--h1" type="button" data-command="formatBlock" data-value="h1" data-i18n="styleHeading1" disabled></button>
+              <button class="ribbon__style ribbon__style--h2" type="button" data-command="formatBlock" data-value="h2" data-i18n="styleHeading2" disabled></button>
+              <button class="ribbon__style" type="button" data-command="italic" data-i18n="styleEmphasis" disabled></button>
             </div>
           </div>
         </div>
@@ -75,6 +76,16 @@
           <span data-i18n="statusWords"></span>
           <span data-i18n="statusLanguage"></span>
           <span class="docwin__zoom">100%</span>
+        </div>
+
+        <div id="document-drop" class="document-drop" hidden>
+          <div class="document-drop__box">
+            <p class="document-drop__title" data-i18n="documentDropTitle"></p>
+            <p class="document-drop__types" data-i18n="documentDropTypes"></p>
+          </div>
+        </div>
+        <div id="document-loading" class="document-loading" role="status" hidden>
+          <span data-i18n="documentLoading"></span>
         </div>
       </section>
 
@@ -91,6 +102,7 @@
               <li data-i18n="howToMerge"></li>
               <li data-i18n="howToEnd"></li>
               <li data-i18n="howToHide"></li>
+              <li class="steps__document" data-i18n="howToDocument"></li>
             </ol>
           </section>
           <section class="start__section" aria-labelledby="start-order-title">
@@ -205,6 +217,21 @@
               <option value="ko" lang="ko">한국어</option>
               <option value="en" lang="en">English</option>
             </select>
+          </section>
+
+          <section class="panel section document-section">
+            <h2 class="section__title" data-i18n="documentTitle"></h2>
+            <p class="hint" data-i18n="documentEmptyHint"></p>
+            <p id="settings-document-current" class="document-section__current" hidden></p>
+            <div class="row">
+              <label class="button button--primary">
+                <span id="settings-document-choose" data-i18n="documentChoose"></span>
+                <input id="settings-document-file" class="visually-hidden" type="file" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+              </label>
+              <button id="settings-document-reset" class="button" type="button" data-i18n="documentReset" hidden></button>
+            </div>
+            <p class="hint" data-i18n="documentPrivacyHint"></p>
+            <p id="settings-document-error" class="error" role="alert" hidden></p>
           </section>
 
           <section class="panel section">
