@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <title>목업 · 내 문서 넣기</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      .docwin { position: relative; }
+      .docwin__canvas { position: relative; }
+
+      .drop-hint {
+        width: min(680px, 100%);
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px dashed var(--line-strong);
+        border-radius: 6px;
+        background: oklch(0.97 0.006 255);
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .drop-hint button {
+        margin-left: auto;
+        border: 0;
+        background: none;
+        color: var(--accent);
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .file-chip {
+        width: min(680px, 100%);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .file-chip__name {
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--surface);
+        box-shadow: 0 0 0 1px var(--line);
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .file-chip__note { margin-left: auto; }
+
+      .drop-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: oklch(0.5 0.17 258 / 0.1);
+        pointer-events: none;
+      }
+      .drop-overlay__box {
+        padding: 36px 48px;
+        border: 2px dashed var(--accent);
+        border-radius: 12px;
+        background: var(--surface);
+        text-align: center;
+        box-shadow: 0 8px 24px oklch(0.2 0.02 260 / 0.15);
+      }
+      .drop-overlay__title { margin: 0 0 6px; font-size: 18px; font-weight: 700; color: var(--accent-strong); }
+      .drop-overlay__sub { margin: 0; color: var(--muted); }
+
+      .loading {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: oklch(0.925 0.006 255 / 0.85);
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .page[contenteditable='true'] { outline: none; cursor: text; }
+      .page[contenteditable='true']:focus { box-shadow: 0 0 0 1px var(--accent), 0 2px 6px oklch(0.2 0.02 260 / 0.12); }
+      .page .doc-imported-pdf p { text-align: left; }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 72px;
+        z-index: 20;
+        transform: translateX(-50%);
+        max-width: min(520px, calc(100vw - 32px));
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: var(--ink);
+        color: var(--surface);
+        font-size: 14px;
+        box-shadow: 0 6px 20px oklch(0.2 0.02 260 / 0.25);
+      }
+      .toast--error { background: var(--danger); }
+
+      .doc-file {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--board);
+      }
+      .doc-file__icon {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        border-radius: 4px;
+        background: var(--accent);
+        color: var(--surface);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .doc-file__icon--pdf { background: var(--danger); }
+      .doc-file__name { font-weight: 600; }
+      .doc-file__meta { color: var(--muted); font-size: 12px; }
+
+      .mock-controls {
+        position: fixed;
+        left: 16px;
+        bottom: 16px;
+        z-index: 25;
+        padding: 10px 12px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        max-width: calc(100vw - 32px);
+        border-radius: 10px;
+        background: oklch(0.22 0.02 260 / 0.92);
+        color: oklch(0.95 0 0);
+        font-size: 12px;
+      }
+      .mock-controls strong { margin-right: 4px; }
+      .mock-controls button {
+        padding: 5px 9px;
+        border: 1px solid oklch(0.5 0.02 260);
+        border-radius: 6px;
+        background: transparent;
+        color: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .mock-controls button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <header id="appbar" class="appbar">
+      <svg class="appbar__icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+        <path d="M14 3v5h5M9 13h6M9 17h4"></path>
+      </svg>
+      <span id="app-title" class="appbar__title">주간보고서</span>
+      <span id="save-status" class="appbar__status">모든 변경 사항 저장됨</span>
+    </header>
+
+    <main class="workspace">
+      <section id="docwin" class="docwin" aria-label="문서">
+        <div class="ribbon" aria-hidden="true">
+          <div class="ribbon__tabs">
+            <span>파일</span><span class="ribbon__tab--active">홈</span><span>삽입</span><span>디자인</span><span>레이아웃</span><span>참조</span><span>검토</span><span>보기</span>
+          </div>
+          <div class="ribbon__tools">
+            <div class="ribbon__group">
+              <span class="ribbon__select ribbon__select--font">맑은 고딕</span>
+              <span class="ribbon__select ribbon__select--size">10.5</span>
+              <span class="ribbon__glyph ribbon__glyph--bold">가</span>
+              <span class="ribbon__glyph ribbon__glyph--italic">가</span>
+              <span class="ribbon__glyph ribbon__glyph--underline">가</span>
+              <span class="ribbon__glyph ribbon__glyph--strike">가</span>
+            </div>
+            <div class="ribbon__group">
+              <span class="ribbon__icon ribbon__icon--left"></span>
+              <span class="ribbon__icon ribbon__icon--center"></span>
+              <span class="ribbon__icon ribbon__icon--justify"></span>
+              <span class="ribbon__icon ribbon__icon--list"></span>
+            </div>
+            <div class="ribbon__group ribbon__styles">
+              <span class="ribbon__style">표준</span>
+              <span class="ribbon__style ribbon__style--h1">제목 1</span>
+              <span class="ribbon__style ribbon__style--h2">제목 2</span>
+              <span class="ribbon__style">강조</span>
+            </div>
+          </div>
+        </div>
+        <div class="ruler" aria-hidden="true"><div class="ruler__track"></div></div>
+
+        <div id="report-pages" class="docwin__canvas"></div>
+
+        <div class="docwin__status" aria-hidden="true">
+          <span>1/1 페이지</span>
+          <span id="word-count">1,284 단어</span>
+          <span>한국어</span>
+          <span class="docwin__zoom">100%</span>
+        </div>
+
+        <div id="drop-overlay" class="drop-overlay" hidden>
+          <div class="drop-overlay__box">
+            <p class="drop-overlay__title">여기에 놓으면 내 문서로 바뀝니다</p>
+            <p class="drop-overlay__sub">워드(.docx)와 PDF만 넣을 수 있어요</p>
+          </div>
+        </div>
+        <div id="loading" class="loading" hidden>문서를 읽는 중…</div>
+      </section>
+
+      <section class="screen">
+        <div class="settings">
+          <header class="settings__head">
+            <h1 class="settings__title">설정</h1>
+            <button class="button button--quiet" type="button">돌아가기</button>
+          </header>
+
+          <section class="panel section">
+            <h2 class="section__title">내 문서</h2>
+            <div id="doc-empty">
+              <p class="hint">워드나 PDF를 넣으면 옆 보고서 자리에 내 문서가 뜹니다. 그 자리에서 바로 고칠 수 있어요.</p>
+            </div>
+            <div id="doc-filled" class="doc-file" hidden>
+              <span id="doc-file-icon" class="doc-file__icon">DOC</span>
+              <span>
+                <span id="doc-file-name" class="doc-file__name">3분기_캠페인_결과.docx</span><br />
+                <span class="doc-file__meta">고친 내용은 이 브라우저에만 저장돼요</span>
+              </span>
+            </div>
+            <div class="row">
+              <label class="button button--primary">
+                <span id="choose-label">파일 고르기</span>
+                <input id="doc-file-input" class="visually-hidden" type="file" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+              </label>
+              <button id="doc-reset" class="button" type="button" hidden>원래 보고서로 되돌리기</button>
+            </div>
+            <p class="hint">본문에 파일을 바로 끌어다 놓아도 돼요. 파일은 어디에도 올라가지 않습니다.</p>
+          </section>
+
+          <section class="panel section">
+            <h2 class="section__title">배경화면</h2>
+            <div class="background-preview">배경 미리보기</div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+
+    <div class="mock-controls" aria-label="목업 조작">
+      <strong>목업 상태</strong>
+      <button type="button" data-state="original">원래 보고서</button>
+      <button type="button" data-state="dragging">끌어다 놓는 중</button>
+      <button type="button" data-state="docx">워드 넣음</button>
+      <button type="button" data-state="pdf">PDF 넣음</button>
+      <button type="button" data-state="wrongType">다른 파일</button>
+      <button type="button" data-state="scanned">스캔 PDF</button>
+      <button type="button" data-state="tooBig">너무 큼</button>
+    </div>
+
+    <template id="tpl-original">
+      <p class="drop-hint">
+        워드나 PDF를 여기로 끌어다 놓으면 내 문서로 바뀝니다.
+        <button type="button" data-pick>파일 고르기</button>
+      </p>
+      <article class="page">
+        <header class="doc-head">
+          <h1 class="doc-head__title">주간보고서</h1>
+          <table class="doc-meta">
+            <tbody>
+              <tr><th scope="row">보고 기간</th><td>2026. 11. 30 ~ 12. 4</td><th scope="row">작성 부서</th><td>기획운영팀</td></tr>
+              <tr><th scope="row">보고 대상</th><td>본부장</td><th scope="row">문서 번호</th><td>기운-2026-48</td></tr>
+            </tbody>
+          </table>
+        </header>
+        <h2 class="doc-h2">1. 개요</h2>
+        <p>이번 주는 3분기 고객 문의 분석을 마무리하고, 분석 결과를 바탕으로 개선 과제의 우선순위를 확정하는 데 집중했습니다.</p>
+        <h2 class="doc-h2">2. 주요 성과</h2>
+        <p>7월부터 9월까지 접수된 문의 4,812건을 유형별로 분류했습니다. 결제·환불 문의가 전체의 31%로 가장 많았습니다.</p>
+        <p class="doc-end">— 끝 —</p>
+      </article>
+    </template>
+
+    <template id="tpl-docx">
+      <article class="page" contenteditable="true" spellcheck="false">
+        <h1 class="doc-head__title">3분기 캠페인 결과 보고</h1>
+        <h2 class="doc-h2">1. 요약</h2>
+        <p>9월 한 달간 진행한 가을 프로모션은 목표 대비 112%의 신규 가입을 기록했습니다. 광고비는 계획보다 8% 적게 썼고, 가입당 비용은 4,200원으로 지난 분기보다 15% 낮아졌습니다.</p>
+        <h2 class="doc-h2">2. 채널별 성과</h2>
+        <table class="doc-table">
+          <thead><tr><th>채널</th><th>신규 가입</th><th>가입당 비용</th></tr></thead>
+          <tbody>
+            <tr><td>검색 광고</td><td>3,410</td><td>3,900원</td></tr>
+            <tr><td>SNS</td><td>2,180</td><td>4,800원</td></tr>
+            <tr><td>제휴</td><td>960</td><td>3,600원</td></tr>
+          </tbody>
+        </table>
+        <h2 class="doc-h2">3. 다음 분기 제안</h2>
+        <ol class="doc-list">
+          <li>제휴 채널 예산을 20% 늘립니다.</li>
+          <li>SNS 소재를 2주마다 바꿔 피로도를 낮춥니다.</li>
+          <li>가입 직후 안내 메일을 개편합니다.</li>
+        </ol>
+        <p>여기를 눌러 직접 글자를 써 보세요.</p>
+      </article>
+    </template>
+
+    <template id="tpl-pdf">
+      <article class="page" contenteditable="true" spellcheck="false">
+        <div class="doc-imported-pdf">
+          <p><strong>정기 회의록 · 2026년 11월 28일</strong></p>
+          <p>참석: 김지훈, 박서연, 이도윤, 최하은</p>
+          <p>1. 지난주 결정 사항 확인. 배포 일정은 12월 둘째 주로 유지하기로 함. QA 기간을 이틀 늘리는 안은 다음 회의에서 다시 논의.</p>
+          <p>2. 신규 대시보드 시안 검토. 지표 카드 순서를 매출, 가입, 이탈 순으로 바꾸기로 함. 색상은 기존 브랜드 팔레트를 그대로 사용.</p>
+          <p>3. 기타. 연말 휴가 일정을 금요일까지 공유 문서에 적어 주기 바람.</p>
+          <p>PDF는 글자만 가져옵니다. 표나 그림의 배치는 일부 달라질 수 있어요.</p>
+        </div>
+      </article>
+    </template>
+
+    <script type="module">
+      const pages = document.getElementById('report-pages');
+      const docwin = document.getElementById('docwin');
+      const overlay = document.getElementById('drop-overlay');
+      const loading = document.getElementById('loading');
+      const toast = document.getElementById('toast');
+      const saveStatus = document.getElementById('save-status');
+      const fileInput = document.getElementById('doc-file-input');
+      const resetButton = document.getElementById('doc-reset');
+      const docEmpty = document.getElementById('doc-empty');
+      const docFilled = document.getElementById('doc-filled');
+      const docFileName = document.getElementById('doc-file-name');
+      const docFileIcon = document.getElementById('doc-file-icon');
+      const chooseLabel = document.getElementById('choose-label');
+      const controls = document.querySelectorAll('.mock-controls button');
+
+      const LOADING_MS = 700;
+      const SAVE_DELAY_MS = 800;
+      const TOAST_MS = 3200;
+      const SPACE_TIP = '글을 쓰는 동안 스페이스바는 띄어쓰기예요. 게임을 숨기려면 맨 위 파란 줄을 누르세요.';
+      let toastTimer = 0;
+      let saveTimer = 0;
+      let spaceTipShown = false;
+
+      function showToast(message, isError) {
+        toast.textContent = message;
+        toast.classList.toggle('toast--error', isError);
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, TOAST_MS);
+      }
+
+      function markPressed(state) {
+        for (const button of controls) {
+          button.setAttribute('aria-pressed', String(button.dataset.state === state));
+        }
+      }
+
+      function renderOriginal() {
+        pages.replaceChildren(document.getElementById('tpl-original').content.cloneNode(true));
+        pages.querySelector('[data-pick]').addEventListener('click', () => fileInput.click());
+        docEmpty.hidden = false;
+        docFilled.hidden = true;
+        resetButton.hidden = true;
+        chooseLabel.textContent = '파일 고르기';
+        saveStatus.textContent = '모든 변경 사항 저장됨';
+        markPressed('original');
+      }
+
+      function renderImported(kind, fileName) {
+        const chip = document.createElement('p');
+        chip.className = 'file-chip';
+        chip.innerHTML = '<span class="file-chip__name"></span><span class="file-chip__note">고치면 자동으로 저장돼요</span>';
+        chip.querySelector('.file-chip__name').textContent = fileName;
+        pages.replaceChildren(chip, document.getElementById(`tpl-${kind}`).content.cloneNode(true));
+        const page = pages.querySelector('.page');
+        page.addEventListener('input', onEdit);
+        page.addEventListener('focus', onFocus);
+        docEmpty.hidden = true;
+        docFilled.hidden = false;
+        resetButton.hidden = false;
+        docFileName.textContent = fileName;
+        docFileIcon.textContent = kind === 'pdf' ? 'PDF' : 'DOC';
+        docFileIcon.classList.toggle('doc-file__icon--pdf', kind === 'pdf');
+        chooseLabel.textContent = '다른 파일로 바꾸기';
+        saveStatus.textContent = '모든 변경 사항 저장됨';
+        markPressed(kind);
+      }
+
+      function onFocus() {
+        if (!spaceTipShown) {
+          spaceTipShown = true;
+          showToast(SPACE_TIP, false);
+        }
+      }
+
+      function onEdit() {
+        saveStatus.textContent = '저장 중…';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => { saveStatus.textContent = '모든 변경 사항 저장됨'; }, SAVE_DELAY_MS);
+      }
+
+      function importWithLoading(kind, fileName) {
+        loading.hidden = false;
+        setTimeout(() => {
+          loading.hidden = true;
+          renderImported(kind, fileName);
+        }, LOADING_MS);
+      }
+
+      function kindOf(file) {
+        const name = file.name.toLowerCase();
+        if (name.endsWith('.docx')) return 'docx';
+        if (name.endsWith('.pdf')) return 'pdf';
+        return null;
+      }
+
+      function handleFile(file) {
+        const kind = kindOf(file);
+        if (kind === null) {
+          showToast(`"${file.name}"은(는) 넣을 수 없어요. 워드(.docx)나 PDF만 됩니다.`, true);
+          return;
+        }
+        importWithLoading(kind, file.name);
+      }
+
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files?.[0];
+        if (file) handleFile(file);
+        fileInput.value = '';
+      });
+
+      resetButton.addEventListener('click', () => {
+        if (confirm('고친 내용이 지워지고 원래 보고서로 돌아갑니다. 계속할까요?')) {
+          renderOriginal();
+        }
+      });
+
+      let dragDepth = 0;
+      docwin.addEventListener('dragenter', (event) => {
+        event.preventDefault();
+        dragDepth += 1;
+        overlay.hidden = false;
+      });
+      docwin.addEventListener('dragover', (event) => event.preventDefault());
+      docwin.addEventListener('dragleave', () => {
+        dragDepth -= 1;
+        if (dragDepth <= 0) overlay.hidden = true;
+      });
+      docwin.addEventListener('drop', (event) => {
+        event.preventDefault();
+        dragDepth = 0;
+        overlay.hidden = true;
+        const file = event.dataTransfer?.files?.[0];
+        if (file) handleFile(file);
+      });
+
+      const states = {
+        original: () => { overlay.hidden = true; renderOriginal(); },
+        dragging: () => { overlay.hidden = false; markPressed('dragging'); },
+        docx: () => { overlay.hidden = true; importWithLoading('docx', '3분기_캠페인_결과.docx'); },
+        pdf: () => { overlay.hidden = true; importWithLoading('pdf', '정기회의록_1128.pdf'); },
+        wrongType: () => { overlay.hidden = true; showToast('"발표자료.pptx"은(는) 넣을 수 없어요. 워드(.docx)나 PDF만 됩니다.', true); },
+        scanned: () => { overlay.hidden = true; showToast('이 PDF에는 글자가 없어요. 스캔한 사진으로 만든 PDF 같습니다.', true); },
+        tooBig: () => { overlay.hidden = true; showToast('문서가 너무 커서 브라우저에 저장할 수 없어요. 그림이 적은 파일로 다시 해 보세요.', true); },
+      };
+      for (const button of controls) {
+        button.addEventListener('click', () => states[button.dataset.state]());
+      }
+
+      renderOriginal();
+    </script>
+  </body>
+</html>
