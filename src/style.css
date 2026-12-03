@@ -1112,7 +1112,6 @@ a.button {
   border-radius: 6px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 16px;
 }
 
 .hint {
