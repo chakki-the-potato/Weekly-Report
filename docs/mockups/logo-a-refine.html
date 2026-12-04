@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Weekly Report 로고 A 다듬기</title>
+    <style>
+      :root {
+        --ink: #262b3a;
+        --muted: #6b7285;
+        --line: #e3e6ee;
+        --page: #f5f6f9;
+        --card: #ffffff;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 40px 24px 64px;
+        background: var(--page);
+        color: var(--ink);
+        font-family: -apple-system, "Pretendard", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+      main { max-width: 1040px; margin: 0 auto; }
+      h1 { margin: 0 0 6px; font-size: 24px; font-weight: 650; }
+      .lede { margin: 0 0 28px; color: var(--muted); font-size: 15px; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 22px;
+      }
+      .stage {
+        display: flex;
+        align-items: flex-end;
+        gap: 16px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--line);
+      }
+      .stage svg { display: block; flex: none; }
+      .lockup {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 16px 0 14px;
+        font-size: 19px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .lockup span span { font-weight: 400; color: var(--muted); }
+      h2 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
+      .card p { margin: 0; font-size: 14px; color: var(--muted); }
+      .dark {
+        margin-top: 16px;
+        padding: 12px 14px;
+        background: #2b2f3a;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .dark small { color: #aab0c0; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="a1" viewBox="0 0 96 96">
+          <path d="M22 8h36l20 20v52a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" fill="#2c5bd6" />
+          <path d="M58 8l20 20H64a6 6 0 0 1-6-6z" fill="#8fb0f5" />
+          <rect x="26" y="38" width="30" height="5" rx="2.5" fill="#ffffff" />
+          <rect x="26" y="50" width="44" height="5" rx="2.5" fill="#ffffff" opacity="0.75" />
+          <rect x="26" y="62" width="44" height="5" rx="2.5" fill="#ffffff" opacity="0.75" />
+          <rect x="26" y="74" width="22" height="5" rx="2.5" fill="#ffffff" opacity="0.75" />
+        </symbol>
+
+        <symbol id="a2" viewBox="0 0 96 96">
+          <path d="M22 8h36l20 20v52a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" fill="#2c5bd6" />
+          <path d="M58 8l20 20H64a6 6 0 0 1-6-6z" fill="#8fb0f5" />
+          <rect x="26" y="36" width="26" height="5" rx="2.5" fill="#ffffff" />
+          <rect x="26" y="64" width="9" height="14" rx="2" fill="#ffffff" />
+          <rect x="38" y="56" width="9" height="22" rx="2" fill="#ffffff" />
+          <rect x="50" y="48" width="9" height="30" rx="2" fill="#ffffff" />
+          <rect x="62" y="56" width="9" height="22" rx="2" fill="#bcd0fa" />
+        </symbol>
+
+        <symbol id="a3" viewBox="0 0 96 96">
+          <rect x="8" y="8" width="80" height="80" rx="18" fill="#2c5bd6" />
+          <path d="M32 20h22l14 14v36a6 6 0 0 1-6 6H32a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6z" fill="#ffffff" />
+          <path d="M54 20l14 14H59a5 5 0 0 1-5-5z" fill="#bcd0fa" />
+          <rect x="34" y="42" width="18" height="4.500" rx="2.250" fill="#2c5bd6" />
+          <rect x="34" y="52" width="28" height="4.500" rx="2.250" fill="#8fb0f5" />
+          <rect x="34" y="62" width="28" height="4.500" rx="2.250" fill="#8fb0f5" />
+        </symbol>
+
+        <symbol id="a4" viewBox="0 0 96 96">
+          <path d="M30 14h30l18 18v46a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8V22a8 8 0 0 1 8-8z" fill="#8fb0f5" />
+          <path d="M22 8h30l18 18v46a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" fill="#2c5bd6" />
+          <path d="M52 8l18 18H58a6 6 0 0 1-6-6z" fill="#1f3f99" />
+          <rect x="25" y="38" width="24" height="5" rx="2.5" fill="#ffffff" />
+          <rect x="25" y="50" width="34" height="5" rx="2.5" fill="#ffffff" opacity="0.75" />
+          <rect x="25" y="62" width="34" height="5" rx="2.5" fill="#ffffff" opacity="0.75" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <main>
+      <h1>A 접힌 문서 다듬기</h1>
+      <p class="lede">고른 A를 기준으로 네 가지로 갈랐습니다. 아래 어두운 줄은 다크 화면에서의 모습입니다.</p>
+
+      <div class="grid">
+        <article class="card">
+          <div class="stage">
+            <svg width="96" height="96"><use href="#a1" /></svg>
+            <svg width="32" height="32"><use href="#a1" /></svg>
+            <svg width="16" height="16"><use href="#a1" /></svg>
+          </div>
+          <div class="lockup"><svg width="28" height="28"><use href="#a1" /></svg><span>Weekly <span>Report</span></span></div>
+          <h2>A1. 원안</h2>
+          <p>글줄만 있는 가장 평범한 문서.</p>
+          <div class="dark"><svg width="32" height="32"><use href="#a1" /></svg><small>다크 화면</small></div>
+        </article>
+
+        <article class="card">
+          <div class="stage">
+            <svg width="96" height="96"><use href="#a2" /></svg>
+            <svg width="32" height="32"><use href="#a2" /></svg>
+            <svg width="16" height="16"><use href="#a2" /></svg>
+          </div>
+          <div class="lockup"><svg width="28" height="28"><use href="#a2" /></svg><span>Weekly <span>Report</span></span></div>
+          <h2>A2. 문서 속 차트</h2>
+          <p>제목 한 줄과 막대 그래프. 보고서답고, 블록 힌트가 살짝 들어갑니다.</p>
+          <div class="dark"><svg width="32" height="32"><use href="#a2" /></svg><small>다크 화면</small></div>
+        </article>
+
+        <article class="card">
+          <div class="stage">
+            <svg width="96" height="96"><use href="#a3" /></svg>
+            <svg width="32" height="32"><use href="#a3" /></svg>
+            <svg width="16" height="16"><use href="#a3" /></svg>
+          </div>
+          <div class="lockup"><svg width="28" height="28"><use href="#a3" /></svg><span>Weekly <span>Report</span></span></div>
+          <h2>A3. 타일 안의 문서</h2>
+          <p>둥근 파란 타일에 흰 종이. 앱 아이콘 모양에 가장 잘 맞습니다.</p>
+          <div class="dark"><svg width="32" height="32"><use href="#a3" /></svg><small>다크 화면</small></div>
+        </article>
+
+        <article class="card">
+          <div class="stage">
+            <svg width="96" height="96"><use href="#a4" /></svg>
+            <svg width="32" height="32"><use href="#a4" /></svg>
+            <svg width="16" height="16"><use href="#a4" /></svg>
+          </div>
+          <div class="lockup"><svg width="28" height="28"><use href="#a4" /></svg><span>Weekly <span>Report</span></span></div>
+          <h2>A4. 겹친 문서</h2>
+          <p>종이 두 장이 겹친 모양. 매주 쌓이는 보고서라는 뜻입니다.</p>
+          <div class="dark"><svg width="32" height="32"><use href="#a4" /></svg><small>다크 화면</small></div>
+        </article>
+      </div>
+    </main>
+  </body>
+</html>

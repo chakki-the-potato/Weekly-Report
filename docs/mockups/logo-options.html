@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Weekly Report 로고 시안</title>
+    <style>
+      :root {
+        --ink: #262b3a;
+        --muted: #6b7285;
+        --line: #e3e6ee;
+        --page: #f5f6f9;
+        --card: #ffffff;
+        --accent: #2c5bd6;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 40px 24px 64px;
+        background: var(--page);
+        color: var(--ink);
+        font-family: -apple-system, "Pretendard", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+      main { max-width: 1040px; margin: 0 auto; }
+      h1 { margin: 0 0 6px; font-size: 24px; font-weight: 650; text-wrap: balance; }
+      .lede { margin: 0 0 28px; color: var(--muted); font-size: 15px; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 22px;
+      }
+      .stage {
+        display: flex;
+        align-items: flex-end;
+        gap: 18px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--line);
+      }
+      .stage svg { display: block; flex: none; }
+      .lockup {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 16px 0 14px;
+        font-size: 19px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .lockup span span { font-weight: 400; color: var(--muted); }
+      h2 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
+      .card p { margin: 0; font-size: 14px; color: var(--muted); }
+      .tag {
+        display: inline-block;
+        margin-top: 12px;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: #eef2fd;
+        color: #2347ad;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .tag--quiet { background: #f0f1f4; color: #50576a; }
+      .bar {
+        margin-top: 28px;
+        padding: 14px 18px;
+        background: #2b2f3a;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        overflow-x: auto;
+      }
+      .bar svg { flex: none; }
+      .bar small { color: #aab0c0; font-size: 13px; margin-right: 6px; white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="logo-a" viewBox="0 0 96 96">
+          <path d="M22 8h36l20 20v52a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" fill="#2c5bd6" />
+          <path d="M58 8l20 20H64a6 6 0 0 1-6-6z" fill="#8fb0f5" />
+          <rect x="26" y="38" width="30" height="5" rx="2.5" fill="#ffffff" />
+          <rect x="26" y="50" width="44" height="5" rx="2.5" fill="#ffffff" opacity="0.75" />
+          <rect x="26" y="62" width="44" height="5" rx="2.5" fill="#ffffff" opacity="0.75" />
+          <rect x="26" y="74" width="22" height="5" rx="2.5" fill="#ffffff" opacity="0.75" />
+        </symbol>
+
+        <symbol id="logo-b" viewBox="0 0 96 96">
+          <rect x="8" y="8" width="80" height="80" rx="18" fill="#2c5bd6" />
+          <rect x="22" y="52" width="11" height="22" rx="2" fill="#ffffff" />
+          <rect x="36" y="40" width="11" height="34" rx="2" fill="#ffffff" />
+          <rect x="50" y="28" width="11" height="46" rx="2" fill="#ffffff" />
+          <rect x="64" y="40" width="11" height="34" rx="2" fill="#bcd0fa" />
+        </symbol>
+
+        <symbol id="logo-c" viewBox="0 0 96 96">
+          <rect x="8" y="8" width="80" height="80" rx="18" fill="#1f3f99" />
+          <path d="M22 30h8l6 26 8-26h8l8 26 6-26h8L64 68h-9l-7-23-7 23h-9z" fill="#ffffff" />
+          <rect x="22" y="74" width="52" height="4" rx="2" fill="#8fb0f5" />
+        </symbol>
+
+        <symbol id="logo-d" viewBox="0 0 96 96">
+          <rect x="14" y="14" width="68" height="74" rx="10" fill="#2c5bd6" />
+          <rect x="34" y="8" width="28" height="14" rx="5" fill="#1f3f99" />
+          <path d="M26 42l5 5 8-9" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+          <rect x="46" y="40" width="24" height="5" rx="2.5" fill="#ffffff" />
+          <path d="M26 59l5 5 8-9" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+          <rect x="46" y="57" width="24" height="5" rx="2.5" fill="#ffffff" />
+          <rect x="26" y="72" width="12" height="5" rx="2.5" fill="#8fb0f5" />
+          <rect x="46" y="72" width="18" height="5" rx="2.5" fill="#8fb0f5" />
+        </symbol>
+
+        <symbol id="logo-e" viewBox="0 0 96 96">
+          <rect x="10" y="14" width="76" height="72" rx="12" fill="#ffffff" stroke="#2c5bd6" stroke-width="5" />
+          <path d="M10 26a12 12 0 0 1 12-12h52a12 12 0 0 1 12 12v8H10z" fill="#2c5bd6" />
+          <rect x="22" y="44" width="10" height="10" rx="2" fill="#c9d6f7" />
+          <rect x="36" y="44" width="10" height="10" rx="2" fill="#c9d6f7" />
+          <rect x="50" y="44" width="10" height="10" rx="2" fill="#c9d6f7" />
+          <rect x="64" y="44" width="10" height="10" rx="2" fill="#c9d6f7" />
+          <rect x="22" y="60" width="10" height="10" rx="2" fill="#c9d6f7" />
+          <rect x="36" y="60" width="10" height="10" rx="2" fill="#2c5bd6" />
+          <rect x="50" y="60" width="10" height="10" rx="2" fill="#c9d6f7" />
+          <rect x="64" y="60" width="10" height="10" rx="2" fill="#c9d6f7" />
+        </symbol>
+
+        <symbol id="logo-f" viewBox="0 0 96 96">
+          <rect x="8" y="8" width="80" height="80" rx="18" fill="#2c5bd6" />
+          <rect x="22" y="22" width="15" height="15" rx="3" fill="#ffffff" opacity="0.28" />
+          <rect x="40.500" y="22" width="15" height="15" rx="3" fill="#ffffff" opacity="0.28" />
+          <rect x="59" y="22" width="15" height="15" rx="3" fill="#ffffff" opacity="0.28" />
+          <rect x="22" y="40.500" width="15" height="15" rx="3" fill="#ffffff" />
+          <rect x="40.500" y="40.500" width="15" height="15" rx="3" fill="#ffffff" opacity="0.28" />
+          <rect x="59" y="40.500" width="15" height="15" rx="3" fill="#ffffff" opacity="0.28" />
+          <rect x="22" y="59" width="15" height="15" rx="3" fill="#ffffff" />
+          <rect x="40.500" y="59" width="15" height="15" rx="3" fill="#ffffff" />
+          <rect x="59" y="59" width="15" height="15" rx="3" fill="#ffffff" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <main>
+      <h1>Weekly Report 로고 시안 6개</h1>
+      <p class="lede">전부 직접 그린 SVG입니다. 흔한 사무용 앱 아이콘 문법만 빌렸고, 특정 로고를 따라 그리지 않았습니다. 각 카드의 작은 아이콘은 작업 표시줄과 탭 크기입니다.</p>
+
+      <div class="grid">
+        <article class="card">
+          <div class="stage">
+            <svg width="96" height="96"><use href="#logo-a" /></svg>
+            <svg width="32" height="32"><use href="#logo-a" /></svg>
+            <svg width="16" height="16"><use href="#logo-a" /></svg>
+          </div>
+          <div class="lockup"><svg width="28" height="28"><use href="#logo-a" /></svg><span>Weekly <span>Report</span></span></div>
+          <h2>A. 접힌 문서</h2>
+          <p>모서리가 접힌 종이와 글줄. 문서 앱이라고 누구나 읽습니다.</p>
+          <span class="tag tag--quiet">위장 최고, 개성 낮음</span>
+        </article>
+
+        <article class="card">
+          <div class="stage">
+            <svg width="96" height="96"><use href="#logo-b" /></svg>
+            <svg width="32" height="32"><use href="#logo-b" /></svg>
+            <svg width="16" height="16"><use href="#logo-b" /></svg>
+          </div>
+          <div class="lockup"><svg width="28" height="28"><use href="#logo-b" /></svg><span>Weekly <span>Report</span></span></div>
+          <h2>B. 막대 차트</h2>
+          <p>실적 그래프처럼 보입니다. 아는 사람 눈에는 쌓인 블록으로 읽힙니다.</p>
+          <span class="tag">추천. 위장과 숨은 뜻 둘 다</span>
+        </article>
+
+        <article class="card">
+          <div class="stage">
+            <svg width="96" height="96"><use href="#logo-c" /></svg>
+            <svg width="32" height="32"><use href="#logo-c" /></svg>
+            <svg width="16" height="16"><use href="#logo-c" /></svg>
+          </div>
+          <div class="lockup"><svg width="28" height="28"><use href="#logo-c" /></svg><span>Weekly <span>Report</span></span></div>
+          <h2>C. 글자 타일 W</h2>
+          <p>사무용 묶음 앱에서 흔한 글자 타일. 밑줄로 서명란 느낌을 줬습니다.</p>
+          <span class="tag tag--quiet">워드와 닮아 보일 위험</span>
+        </article>
+
+        <article class="card">
+          <div class="stage">
+            <svg width="96" height="96"><use href="#logo-d" /></svg>
+            <svg width="32" height="32"><use href="#logo-d" /></svg>
+            <svg width="16" height="16"><use href="#logo-d" /></svg>
+          </div>
+          <div class="lockup"><svg width="28" height="28"><use href="#logo-d" /></svg><span>Weekly <span>Report</span></span></div>
+          <h2>D. 체크리스트 보드</h2>
+          <p>클립보드와 체크 표시. 업무 관리 도구로 읽힙니다.</p>
+          <span class="tag tag--quiet">작게 줄이면 뭉개짐</span>
+        </article>
+
+        <article class="card">
+          <div class="stage">
+            <svg width="96" height="96"><use href="#logo-e" /></svg>
+            <svg width="32" height="32"><use href="#logo-e" /></svg>
+            <svg width="16" height="16"><use href="#logo-e" /></svg>
+          </div>
+          <div class="lockup"><svg width="28" height="28"><use href="#logo-e" /></svg><span>Weekly <span>Report</span></span></div>
+          <h2>E. 주간 달력</h2>
+          <p>달력 칸 하나만 진하게. 주간이라는 이름과 바로 이어집니다.</p>
+          <span class="tag tag--quiet">달력 앱으로 오해 가능</span>
+        </article>
+
+        <article class="card">
+          <div class="stage">
+            <svg width="96" height="96"><use href="#logo-f" /></svg>
+            <svg width="32" height="32"><use href="#logo-f" /></svg>
+            <svg width="16" height="16"><use href="#logo-f" /></svg>
+          </div>
+          <div class="lockup"><svg width="28" height="28"><use href="#logo-f" /></svg><span>Weekly <span>Report</span></span></div>
+          <h2>F. 표 칸</h2>
+          <p>엑셀 표처럼 보이는 3x3 칸. 채워진 칸이 바닥에 쌓인 모양입니다.</p>
+          <span class="tag">차선. 숨은 뜻이 가장 진함</span>
+        </article>
+      </div>
+
+      <div class="bar" aria-label="작업 표시줄에 놓였을 때">
+        <small>작업 표시줄</small>
+        <svg width="36" height="36"><use href="#logo-a" /></svg>
+        <svg width="36" height="36"><use href="#logo-b" /></svg>
+        <svg width="36" height="36"><use href="#logo-c" /></svg>
+        <svg width="36" height="36"><use href="#logo-d" /></svg>
+        <svg width="36" height="36"><use href="#logo-e" /></svg>
+        <svg width="36" height="36"><use href="#logo-f" /></svg>
+      </div>
+    </main>
+  </body>
+</html>
