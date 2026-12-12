@@ -1,3 +1,7 @@
+import { trackEvent } from './event-tracker';
+
+type HideMethod = 'key' | 'tap';
+
 const HIDE_KEY = ' ';
 const TYPING_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
 
@@ -25,10 +29,11 @@ export class HideMode {
     tapTarget.addEventListener('click', this.onTap);
   }
 
-  private toggle(): void {
+  private toggle(method: HideMethod): void {
     this.hidden = !this.hidden;
     if (this.hidden) {
       this.host.hide();
+      trackEvent('hide', { method });
     } else {
       this.host.reveal();
     }
@@ -39,12 +44,12 @@ export class HideMode {
       return;
     }
     event.preventDefault();
-    this.toggle();
+    this.toggle('key');
   };
 
   private readonly onTap = (): void => {
     if (!hasOpenDialog()) {
-      this.toggle();
+      this.toggle('tap');
     }
   };
 }

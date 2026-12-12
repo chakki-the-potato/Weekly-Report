@@ -8,6 +8,7 @@ import { MergeEffects } from '../render/merge-effects';
 import { Renderer } from '../render/renderer';
 import { requireElement } from './dom';
 import { trackEvent } from './event-tracker';
+import { RunFunnel } from './run-funnel';
 import { ScorePosting } from './score-posting';
 
 const MILLISECONDS = 1000;
@@ -38,6 +39,7 @@ export class GameScreen {
   private readonly renderer: Renderer = new Renderer(this.canvas, BOARD);
   private readonly effects: MergeEffects = new MergeEffects();
   private readonly posting: ScorePosting = new ScorePosting();
+  private readonly funnel: RunFunnel = new RunFunnel();
   private game: Game | null = null;
   private isOver = false;
   private detachPointer: (() => void) | null = null;
@@ -74,13 +76,24 @@ export class GameScreen {
     this.startingBest = this.host.best();
     this.showScore(0);
     trackEvent('game_start');
+    this.funnel.begin();
     const game = new Game(BOARD, Math.random, {
       scoreChanged: (score: number) => this.showScore(score),
       finished: (score: number) => this.showFinished(score),
-      merged: (event: MergeEvent) => this.effects.add(event.x, event.y, event.radius, event.points),
+      merged: (event: MergeEvent) => {
+        this.effects.add(event.x, event.y, event.radius, event.points);
+        this.funnel.merged();
+      },
     });
     this.game = game;
-    this.detachPointer = attachPointerControls(this.canvas, BOARD, game);
+    this.detachPointer = attachPointerControls(this.canvas, BOARD, {
+      grabAt: (x: number, y: number) => game.grabAt(x, y),
+      moveGrab: (x: number, y: number) => game.moveGrab(x, y),
+      releaseGrab: () => {
+        game.releaseGrab();
+        this.funnel.dropped();
+      },
+    });
     this.renderer.resize();
     this.lastTime = performance.now();
     this.frameId = requestAnimationFrame(this.tick);
