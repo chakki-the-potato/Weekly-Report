@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <title>목업 · 친구와 대결</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/document.css" />
+    <style>
+      body {
+        overflow: hidden;
+      }
+
+      .appbar__mock {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--shell-muted);
+      }
+      .appbar__mock select {
+        max-width: 46vw;
+        height: 28px;
+        border: 1px solid color-mix(in oklch, var(--shell-ink) 30%, transparent);
+        border-radius: 6px;
+        background: color-mix(in oklch, var(--shell) 70%, black);
+        color: var(--shell-ink);
+        font: inherit;
+      }
+      .appbar__mock button {
+        height: 28px;
+        padding: 0 10px;
+        border: 1px solid color-mix(in oklch, var(--shell-ink) 30%, transparent);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--shell-ink);
+        font: inherit;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      @media (max-width: 600px) {
+        .appbar__status,
+        .appbar__mock > span {
+          display: none;
+        }
+        .appbar__mock select {
+          max-width: 38vw;
+        }
+      }
+
+      .stage {
+        height: calc(100dvh - var(--appbar-height));
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        container-type: size;
+      }
+      .stage.is-phone {
+        width: 390px;
+        height: min(800px, calc(100dvh - var(--appbar-height) - 24px));
+        margin-top: 12px;
+        outline: 1px solid var(--line-strong);
+        border-radius: 18px;
+        background: var(--ground);
+      }
+
+      .vs {
+        --w: min(
+          480px,
+          calc((100cqw - 32px - 24px) / 2),
+          calc((100cqh - 32px - var(--bar-height) - 2px) * 3 / 4)
+        );
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+      }
+
+      .side {
+        width: var(--w);
+        overflow: hidden;
+      }
+      .side__bar {
+        height: var(--bar-height);
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      .side__who {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .side__dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--record);
+      }
+      .side__dot--away {
+        background: var(--line-strong);
+      }
+      .side__state {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 400;
+      }
+
+      .board svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .board.is-dim svg {
+        opacity: 0.18;
+      }
+
+      .overlay__big {
+        margin: 0;
+        font-size: clamp(30px, 14cqi, 64px);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+      }
+      .overlay__timer {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .overlay__bar {
+        width: 70%;
+        height: 4px;
+        margin: 6px 0 4px;
+        border-radius: 2px;
+        background: var(--line);
+        overflow: hidden;
+      }
+      .overlay__bar span {
+        display: block;
+        height: 100%;
+        background: var(--muted);
+      }
+      .overlay--solid {
+        background: color-mix(in oklch, var(--surface) 97%, transparent);
+      }
+      .overlay--quiet {
+        background: color-mix(in oklch, var(--surface) 82%, transparent);
+      }
+      .mini-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+        font-size: clamp(11px, 6cqi, 15px);
+        font-weight: 600;
+      }
+
+      .toast {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        translate: -50% 0;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--surface);
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 200ms var(--ease-out);
+        pointer-events: none;
+      }
+      .toast.is-on {
+        opacity: 1;
+      }
+
+      .caption {
+        position: fixed;
+        left: 50%;
+        bottom: 14px;
+        translate: -50% 0;
+        width: max-content;
+        max-width: calc(100vw - 24px);
+        padding: 8px 14px;
+        border-radius: 8px;
+        background: color-mix(in oklch, var(--ink) 92%, transparent);
+        color: var(--surface);
+        font-size: 13px;
+        line-height: 1.45;
+        text-align: center;
+        z-index: 5;
+      }
+      .caption__step {
+        margin-right: 8px;
+        color: color-mix(in oklch, var(--surface) 65%, transparent);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stage .docwin {
+        width: min(1000px, calc(100cqw - 32px));
+        height: calc(100cqh - 32px);
+        display: flex;
+      }
+      .stage .docwin[hidden] {
+        display: none;
+      }
+
+      .lobby {
+        width: min(400px, calc(100cqw - 32px));
+        max-height: calc(100cqh - 32px);
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        overflow: auto;
+      }
+      .lobby__title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .lobby__label {
+        margin: 0 0 6px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .lobby__code {
+        margin: 0;
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        font-variant-numeric: tabular-nums;
+      }
+      .lobby__row {
+        display: flex;
+        gap: 8px;
+      }
+      .lobby__row > * {
+        flex: 1;
+      }
+      .lobby__wait {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .lobby__or {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .lobby__or::before,
+      .lobby__or::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--line);
+      }
+      .lobby__input {
+        height: 44px;
+        padding: 0 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        font: inherit;
+        font-size: 16px;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+      .lobby__notice {
+        margin: 0;
+        padding: 10px 12px;
+        border-radius: 6px;
+        background: var(--accent-soft);
+        font-size: 13px;
+      }
+      .players {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .player {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .player__name {
+        flex: 1;
+        font-weight: 600;
+      }
+      .player__ready {
+        color: var(--record);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .player__ready--wait {
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .thumbs {
+        display: flex;
+        gap: 3px;
+      }
+      .thumbs__default {
+        margin-left: 4px;
+        color: var(--muted);
+        font-size: 12px;
+        font-style: normal;
+      }
+      .thumbs img {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .lobby__photos {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .lobby__photos .lobby__label {
+        margin: 0;
+      }
+      .lobby__hint {
+        font-size: 13px;
+      }
+      @property --fade-left {
+        syntax: '<length>';
+        inherits: false;
+        initial-value: 0px;
+      }
+      @property --fade-right {
+        syntax: '<length>';
+        inherits: false;
+        initial-value: 0px;
+      }
+      .sets-scroller {
+        position: relative;
+      }
+      .sets {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 2px 0;
+        --fade-left: 0px;
+        --fade-right: 0px;
+        mask-image: linear-gradient(
+          to right,
+          transparent calc(var(--fade-left) * 0.62),
+          #000 var(--fade-left),
+          #000 calc(100% - var(--fade-right)),
+          transparent calc(100% - var(--fade-right) * 0.62)
+        );
+        transition: --fade-left 220ms var(--ease-out), --fade-right 220ms var(--ease-out);
+      }
+      .sets.has-prev {
+        --fade-left: 56px;
+      }
+      .sets.has-next {
+        --fade-right: 56px;
+      }
+      .sets::-webkit-scrollbar {
+        display: none;
+      }
+      .sets__chip {
+        flex: none;
+        white-space: nowrap;
+      }
+      .sets-nav {
+        position: absolute;
+        top: 50%;
+        translate: 0 -50%;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 220ms var(--ease-out);
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--line-strong);
+        border-radius: 50%;
+        background: var(--surface);
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .sets-nav.is-on {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .sets-nav--prev {
+        left: 0;
+      }
+      .sets-nav--next {
+        right: 0;
+      }
+      .sets__chip {
+        min-height: 32px;
+        padding: 0 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .sets__chip span {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .sets__chip.is-active {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent-strong);
+        font-weight: 600;
+      }
+      .sets__chip--new {
+        border-style: dashed;
+        color: var(--muted);
+      }
+      .lobby__count {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .picks {
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        list-style: none;
+      }
+      .pick {
+        position: relative;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border: 2px solid transparent;
+        border-radius: 50%;
+        background: none;
+        cursor: pointer;
+      }
+      .pick img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .pick.is-picked {
+        border-color: var(--accent);
+      }
+      .pick:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .pick__mark {
+        position: absolute;
+        right: -4px;
+        bottom: -4px;
+        width: 20px;
+        height: 20px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid var(--surface);
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--shell-ink);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .pick.is-picked .pick__mark {
+        display: flex;
+      }
+      .photos__item--small {
+        width: 48px;
+        height: 48px;
+      }
+      .thumbs span {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 2px solid var(--o);
+        background: var(--b);
+      }
+
+      @container (max-width: 699px) {
+        .vs {
+          --w: min(
+            480px,
+            calc(100cqw - 24px),
+            calc((100cqh - 24px - var(--bar-height) - 16px) / 1.68)
+          );
+          --mini: calc(var(--w) * 0.26);
+          flex-direction: column;
+          gap: 8px;
+        }
+        .side--rival {
+          order: -1;
+          display: grid;
+          grid-template-columns: var(--mini) 1fr;
+          grid-template-areas: 'board bar';
+        }
+        .side--rival .board {
+          grid-area: board;
+          border-right: 1px solid var(--line);
+        }
+        .side--rival .side__bar {
+          grid-area: bar;
+          height: auto;
+          padding: 10px 14px;
+          flex-direction: column;
+          align-items: flex-start;
+          justify-content: center;
+          gap: 4px;
+          border-bottom: 0;
+        }
+        .side--rival .overlay {
+          padding: 0 4px;
+        }
+        .side--rival .toast {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="appbar">
+      <svg class="appbar__icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+        <path d="M14 3v5h5M9 13h6M9 17h4"></path>
+      </svg>
+      <span class="appbar__title">주간보고서</span>
+      <span class="appbar__status">저장됨</span>
+      <div class="appbar__mock">
+        <span>목업</span>
+        <select id="scene" aria-label="목업 화면 고르기">
+          <option value="lobby">1. 방 만들기</option>
+          <option value="joined">2. 친구 들어옴</option>
+          <option value="countdown">3. 카운트다운</option>
+          <option value="play" selected>4. 대결 중</option>
+          <option value="boss">5. 친구가 화면 바꿈</option>
+          <option value="hidden">6. 내가 화면 바꿈</option>
+          <option value="back">6-1. 내가 돌아옴</option>
+          <option value="drop">7. 연결 끊김</option>
+          <option value="win">8. 승리</option>
+          <option value="lose">9. 패배</option>
+        </select>
+        <button id="attack" type="button">공격</button>
+        <button id="sim" type="button">흐름 재생</button>
+        <button id="phone" type="button">폰 크기</button>
+      </div>
+    </header>
+
+    <main id="stage" class="stage">
+      <div id="vs" class="vs">
+        <section class="panel side side--me">
+          <div class="side__bar">
+            <div class="stats">
+              <p class="stat"><span class="stat__label">점수</span> <output id="my-score" class="stat__value">1,284</output></p>
+              <p class="stat"><span class="stat__label">보낸 공격</span> <span id="my-sent" class="stat__value">3</span></p>
+            </div>
+            <button class="button button--quiet" type="button">나가기</button>
+          </div>
+          <div class="board">
+            <svg id="my-board" viewBox="0 0 440 587" aria-label="내 판"></svg>
+            <div id="my-overlay"></div>
+            <div id="my-toast" class="toast">공격을 받았어요</div>
+          </div>
+        </section>
+
+        <section class="panel side side--rival">
+          <div class="side__bar">
+            <span class="side__who"><span id="rival-dot" class="side__dot"></span>박대리 <span id="rival-state" class="side__state">플레이 중</span></span>
+            <p class="stat"><span class="stat__label">점수</span> <span id="rival-score" class="stat__value">1,512</span></p>
+          </div>
+          <div class="board">
+            <svg id="rival-board" viewBox="0 0 440 587" aria-label="친구 판"></svg>
+            <div id="rival-overlay"></div>
+            <div id="rival-toast" class="toast">공격 보냄</div>
+          </div>
+        </section>
+      </div>
+
+      <section id="lobby" class="panel lobby" hidden></section>
+
+      <section id="cover" class="docwin" aria-label="보고서 문서" hidden>
+        <div class="ribbon">
+          <div class="ribbon__tabs">
+            <span>파일</span><span class="ribbon__tab--active">홈</span><span>삽입</span><span>디자인</span><span>레이아웃</span><span>참조</span><span>검토</span><span>보기</span>
+          </div>
+          <div class="ribbon__tools">
+            <div class="ribbon__group">
+              <span class="ribbon__select ribbon__select--font">맑은 고딕</span>
+              <span class="ribbon__select ribbon__select--size">10.5</span>
+              <button class="ribbon__glyph ribbon__glyph--bold" type="button" disabled>가</button>
+              <button class="ribbon__glyph ribbon__glyph--italic" type="button" disabled>가</button>
+              <button class="ribbon__glyph ribbon__glyph--underline" type="button" disabled>가</button>
+              <button class="ribbon__glyph ribbon__glyph--strike" type="button" disabled>가</button>
+            </div>
+            <div class="ribbon__group">
+              <button class="ribbon__icon ribbon__icon--left" type="button" disabled aria-label="왼쪽 맞춤"></button>
+              <button class="ribbon__icon ribbon__icon--center" type="button" disabled aria-label="가운데 맞춤"></button>
+              <button class="ribbon__icon ribbon__icon--justify" type="button" disabled aria-label="양쪽 맞춤"></button>
+              <button class="ribbon__icon ribbon__icon--list" type="button" disabled aria-label="글머리 기호"></button>
+            </div>
+            <div class="ribbon__group ribbon__styles">
+              <button class="ribbon__style" type="button" disabled>표준</button>
+              <button class="ribbon__style ribbon__style--h1" type="button" disabled>제목 1</button>
+              <button class="ribbon__style ribbon__style--h2" type="button" disabled>제목 2</button>
+              <button class="ribbon__style" type="button" disabled>강조</button>
+            </div>
+          </div>
+        </div>
+        <div class="ruler" aria-hidden="true"><div class="ruler__track"></div></div>
+        <div class="docwin__canvas">
+          <article class="page">
+            <header class="doc-head">
+              <h1 class="doc-head__title">주간보고서</h1>
+              <table class="doc-meta">
+                <tbody>
+                  <tr><th scope="row">보고 기간</th><td>2026. 11. 30. ~ 12. 4.</td><th scope="row">작성 부서</th><td>기획운영팀</td></tr>
+                  <tr><th scope="row">보고 대상</th><td>본부장</td><th scope="row">문서 번호</th><td>기운-2026-48</td></tr>
+                </tbody>
+              </table>
+            </header>
+            <h2 class="doc-h2">1. 개요</h2>
+            <p>이번 주는 3분기 고객 문의 분석을 마무리하고, 분석 결과를 바탕으로 개선 과제의 우선순위를 확정하는 데 집중했습니다. 정산 자동화 2차 범위는 재무팀 검토를 마쳐 다음 주부터 착수하며, 신규 입사자 온보딩 자료는 초안을 공유해 부서별 피드백을 받고 있습니다.</p>
+            <p>파트너 계약 갱신은 2곳에서 조건 변경 요청이 들어와 법무 검토 일정을 다시 잡았습니다. 전체 일정에는 아직 영향이 없으나 다음 주 중 확정이 필요합니다.</p>
+            <h2 class="doc-h2">2. 주요 성과</h2>
+            <h3 class="doc-h3">2.1 고객 문의 유형 분석 완료</h3>
+            <p>7월부터 9월까지 접수된 문의 4,812건을 유형별로 분류했습니다. 결제·환불 문의가 전체의 31%로 가장 많았고, 배송 지연(22%)과 계정 접근(17%)이 뒤를 이었습니다.</p>
+            <h3 class="doc-h3">2.2 개선 과제 우선순위 확정</h3>
+            <p>분석 결과를 바탕으로 개선 과제 12건을 도출하고, 영향도와 난이도를 기준으로 우선순위를 정했습니다.</p>
+            <ol class="doc-list">
+              <li>환불 진행 상태 안내 화면 개편 (예상 문의 감소 약 900건/분기)</li>
+              <li>배송 지연 시 자동 알림 발송 (예상 문의 감소 약 600건/분기)</li>
+              <li>비밀번호 재설정 절차 간소화 (예상 문의 감소 약 450건/분기)</li>
+            </ol>
+          </article>
+        </div>
+        <div class="docwin__status" aria-hidden="true">
+          <span>3페이지 중 1페이지</span><span>단어 1,206개</span><span>한국어</span><span class="docwin__zoom">100%</span>
+        </div>
+      </section>
+    </main>
+    <p id="caption" class="caption" hidden></p>
+
+    <script>
+      const SKINS = [
+        ['#5B6FD6', '#36428F'],
+        ['#8CCF4D', '#4A8420'],
+        ['#B23A64', '#6B1D3A'],
+        ['#9A7447', '#5A4123'],
+        ['#F2D13A', '#A3850F'],
+        ['#F39A2E', '#A25A0B'],
+        ['#F6A38E', '#B95A47'],
+        ['#A8D65A', '#5A8A1F'],
+      ];
+      const W = 440;
+      const DANGER_Y = 128;
+      const TRAY = [97, 220, 343];
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const radius = (level) => Math.min(14 + 8.5 * level, 130);
+
+      const MY_TRAY = [{ l: 2 }, { l: 1, attack: true }, { l: 3 }];
+      const RIVAL_TRAY = [{ l: 1 }, { l: 2 }, { l: 1 }];
+      const MY_PILE = [
+        { x: 70, y: 520, l: 6 },
+        { x: 190, y: 530, l: 5 },
+        { x: 330, y: 512, l: 7 },
+        { x: 130, y: 425, l: 4 },
+        { x: 245, y: 440, l: 3 },
+        { x: 400, y: 410, l: 2 },
+        { x: 318, y: 412, l: 1, attack: true },
+        { x: 40, y: 420, l: 2 },
+        { x: 196, y: 352, l: 3, junk: true },
+        { x: 292, y: 358, l: 1 },
+      ];
+      const RIVAL_PILE = [
+        { x: 60, y: 530, l: 5 },
+        { x: 190, y: 520, l: 6 },
+        { x: 320, y: 540, l: 4 },
+        { x: 402, y: 548, l: 3 },
+        { x: 330, y: 445, l: 4, junk: true },
+        { x: 405, y: 452, l: 2, junk: true },
+        { x: 80, y: 430, l: 3 },
+        { x: 160, y: 410, l: 2 },
+        { x: 222, y: 420, l: 1 },
+        { x: 200, y: 330, l: 4 },
+        { x: 90, y: 340, l: 3, junk: true },
+        { x: 300, y: 362, l: 2, attack: true },
+        { x: 360, y: 300, l: 1 },
+      ];
+
+      function label(x, y, r, value) {
+        const pill = Math.max(10, r * 0.34);
+        return (
+          `<circle cx="${x}" cy="${y}" r="${pill}" fill="rgba(18,22,38,.82)"/>` +
+          `<text x="${x}" y="${y}" fill="#fff" font-size="${pill * 1.05}" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="system-ui">${value}</text>`
+        );
+      }
+
+      function piece(p, photos = [], clipId = '') {
+        const r = radius(p.l);
+        const value = 2 ** p.l;
+        if (p.junk) {
+          return (
+            `<g><circle cx="${p.x}" cy="${p.y}" r="${r - 1.5}" fill="url(#hatch)" stroke="#5E6675" stroke-width="3"/>` +
+            label(p.x, p.y, r, value) +
+            `</g>`
+          );
+        }
+        const [body, outline] = SKINS[(p.l - 1) % SKINS.length];
+        const photo = photos[p.l - 1];
+        let out = photo
+          ? `<g><clipPath id="${clipId}"><circle cx="${p.x}" cy="${p.y}" r="${r - 1.5}"/></clipPath>` +
+            `<image href="${photo}" x="${p.x - r}" y="${p.y - r}" width="${r * 2}" height="${r * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})"/>` +
+            `<circle cx="${p.x}" cy="${p.y}" r="${r - 1.5}" fill="none" stroke="${outline}" stroke-width="3"/>` +
+            label(p.x, p.y, r, value)
+          : `<g><circle cx="${p.x}" cy="${p.y}" r="${r - 1.5}" fill="${body}" stroke="${outline}" stroke-width="3"/>` +
+            `<ellipse cx="${p.x - r * 0.32}" cy="${p.y - r * 0.38}" rx="${r * 0.28}" ry="${r * 0.16}" fill="rgba(255,255,255,.35)"/>` +
+            label(p.x, p.y, r, value);
+        if (p.attack) {
+          const bx = p.x + r * 0.7;
+          const by = p.y - r * 0.7;
+          out +=
+            `<circle cx="${bx}" cy="${by}" r="10" fill="#C2362F" stroke="#fff" stroke-width="2"/>` +
+            `<path d="M${bx - 4} ${by + 4} L${bx + 4} ${by - 4} M${bx - 1} ${by - 4} H${bx + 4} V${by + 1}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+        }
+        return out + '</g>';
+      }
+
+      function draw(svg, tray, pile, { danger = false } = {}) {
+        const photos = sharedPool();
+        let clip = 0;
+        const make = (p) => piece(p, photos, `${svg.id}-clip-${(clip += 1)}`);
+        const trayHtml = tray.map((p, i) => make({ ...p, x: TRAY[i], y: 60 })).join('');
+        svg.innerHTML =
+          `<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
+          `<rect width="10" height="10" fill="#A7AEBB"/><rect width="4" height="10" fill="#959DAC"/></pattern></defs>` +
+          `<rect width="${W}" height="${DANGER_Y}" fill="rgba(70,110,220,.07)"/>` +
+          `<line x1="0" x2="${W}" y1="${DANGER_Y}" y2="${DANGER_Y}" stroke="${danger ? '#C2362F' : 'rgba(194,54,47,.35)'}" stroke-width="${danger ? 3 : 2}" stroke-dasharray="8 6"/>` +
+          trayHtml +
+          pile.map(make).join('');
+      }
+
+      const $ = (id) => document.getElementById(id);
+      const myBoard = $('my-board');
+      const rivalBoard = $('rival-board');
+      let rivalPile = RIVAL_PILE.map((p) => ({ ...p }));
+      let myPile = MY_PILE.map((p) => ({ ...p }));
+      let live = true;
+
+      function overlay(html, variant) {
+        return html ? `<div class="overlay${variant ? ` overlay--${variant}` : ''}">${html}</div>` : '';
+      }
+
+      function setRival(state, away) {
+        $('rival-state').textContent = state;
+        $('rival-dot').classList.toggle('side__dot--away', away);
+      }
+
+      const SCENES = {
+        lobby() {
+          showLobby(`
+            <h1 class="lobby__title">친구와 대결</h1>
+            <div>
+              <p class="lobby__label">초대 코드</p>
+              <p class="lobby__code">K7Q2M9</p>
+            </div>
+            <div class="lobby__row">
+              <button class="button" type="button">링크 복사</button>
+              <button class="button" type="button">코드 복사</button>
+            </div>
+            <p class="lobby__wait">친구가 들어오기를 기다리는 중…</p>
+            <div class="lobby__or">또는</div>
+            <div>
+              <p class="lobby__label">친구에게 받은 코드로 들어가기</p>
+              <div class="lobby__row">
+                <input class="lobby__input" maxlength="6" placeholder="코드 6자리" aria-label="초대 코드" />
+                <button class="button button--primary" type="button" style="flex:none">들어가기</button>
+              </div>
+            </div>
+            <button class="button button--quiet" type="button">취소</button>`);
+        },
+        joined() {
+          showLobby(joinedHtml());
+          bindJoined();
+        },
+        countdown() {
+          showBoards([], [], MY_TRAY, RIVAL_TRAY);
+          $('my-overlay').innerHTML = overlay(`<p class="overlay__title">곧 시작합니다</p><p class="overlay__big">3</p>`, 'quiet');
+          $('rival-overlay').innerHTML = overlay(`<p class="overlay__big">3</p>`, 'quiet');
+          setRival('준비됨', false);
+          setScores('0', '0', '0');
+        },
+        play() {
+          showBoards(myPile, rivalPile);
+          setRival('플레이 중', false);
+        },
+        boss() {
+          showBoards(myPile, rivalPile);
+          live = false;
+          dim(true, true);
+          $('my-overlay').innerHTML = overlay(`
+            <p class="overlay__big" style="font-size:clamp(22px,8cqi,34px)">상사가 왔습니다</p>
+            <p class="overlay__note">박대리님이 잠시 화면을 바꿨어요.<br/>돌아오면 3초 뒤에 이어서 합니다.</p>
+            <p class="overlay__timer">기다린 시간 0:12</p>`, 'solid');
+          $('rival-overlay').innerHTML = `<div class="mini-label">자리 비움</div>`;
+          setRival('자리 비움', true);
+        },
+        hidden() {
+          live = false;
+          $('vs').hidden = true;
+          $('lobby').hidden = true;
+          $('cover').hidden = false;
+        },
+        back() {
+          showBoards(myPile, rivalPile);
+          live = false;
+          dim(true, false);
+          $('my-overlay').innerHTML = overlay(`
+            <p class="overlay__title">다시 시작합니다</p>
+            <p class="overlay__big">3</p>
+            <p class="overlay__note">화면을 바꿔서 둘 다 잠시 멈췄어요.</p>`, 'quiet');
+        },
+        drop() {
+          showBoards(myPile, rivalPile);
+          live = false;
+          dim(true, true);
+          $('my-overlay').innerHTML = overlay(`
+            <p class="overlay__big" style="font-size:clamp(22px,8cqi,34px)">상사가 왔습니다</p>
+            <p class="overlay__note">박대리님 연결이 잠시 끊겼어요.<br/>다시 들어오면 3초 뒤에 이어서 합니다.</p>
+            <p class="overlay__timer">기다린 시간 0:12 · 나가기를 누르면 승패 없이 끝나요</p>`, 'solid');
+          $('rival-overlay').innerHTML = `<div class="mini-label">연결 끊김</div>`;
+          setRival('연결 끊김', true);
+        },
+        win() {
+          const overflow = [...rivalPile, { x: 150, y: 175, l: 3 }, { x: 255, y: 150, l: 2 }, { x: 330, y: 205, l: 2 }];
+          showBoards(myPile, overflow, undefined, undefined, true);
+          live = false;
+          dim(false, true);
+          $('my-overlay').innerHTML = overlay(`
+            <p class="overlay__title">승리</p>
+            <p class="overlay__score">1,284</p>
+            <p class="overlay__note">박대리님 판이 먼저 넘쳤어요.</p>
+            <div class="overlay__actions">
+              <button class="button button--primary button--wide" type="button">한 판 더</button>
+              <button class="button button--wide" type="button">나가기</button>
+            </div>
+            <p class="overlay__timer">박대리님이 한 판 더를 눌렀어요</p>`);
+          $('rival-overlay').innerHTML = `<div class="mini-label">넘침</div>`;
+          setRival('끝', true);
+        },
+        lose() {
+          showBoards(myPile, rivalPile);
+          live = false;
+          draw(myBoard, MY_TRAY, myPile, { danger: true });
+          dim(true, false);
+          $('my-overlay').innerHTML = overlay(`
+            <p class="overlay__title">패배</p>
+            <p class="overlay__score">1,284</p>
+            <p class="overlay__note">내 판이 먼저 넘쳤어요.</p>
+            <div class="overlay__actions">
+              <button class="button button--primary button--wide" type="button">한 판 더</button>
+              <button class="button button--wide" type="button">나가기</button>
+            </div>`);
+          setRival('끝', false);
+        },
+      };
+
+      const MAX_PHOTOS = 12;
+
+      function samplePhoto(hue, letter) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 96;
+        const g = c.getContext('2d');
+        const grad = g.createLinearGradient(0, 0, 96, 96);
+        grad.addColorStop(0, `hsl(${hue} 70% 72%)`);
+        grad.addColorStop(1, `hsl(${hue + 40} 60% 48%)`);
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 96, 96);
+        g.fillStyle = 'rgba(255,255,255,.82)';
+        g.beginPath();
+        g.arc(48, 30, 15, 0, Math.PI * 2);
+        g.fill();
+        g.beginPath();
+        g.ellipse(48, 84, 32, 30, 0, Math.PI, 0);
+        g.fill();
+        g.fillStyle = `hsl(${hue} 45% 30%)`;
+        g.font = '700 13px system-ui';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(letter, 48, 31);
+        return c.toDataURL();
+      }
+
+      let photoSets = [
+        { name: '내 사진', photos: [samplePhoto(200, '고'), samplePhoto(20, '양'), samplePhoto(120, '강')] },
+        { name: '팀원들', photos: [samplePhoto(330, '김'), samplePhoto(90, '이'), samplePhoto(180, '최'), samplePhoto(40, '정'), samplePhoto(270, '한')] },
+        { name: '가족', photos: [samplePhoto(10, '엄'), samplePhoto(140, '아')] },
+        { name: '입사 동기', photos: [samplePhoto(220, '윤'), samplePhoto(80, '서')] },
+        { name: '고양이', photos: [samplePhoto(30, '냥')] },
+      ];
+      const PICK_LIMIT = 6;
+      let activeSet = 0;
+      let myPicks = [];
+      const rivalPicks = [samplePhoto(300, '박'), samplePhoto(60, '대'), samplePhoto(250, '리'), samplePhoto(160, '팀')];
+      let myName = '김사원';
+
+      function sharedPool() {
+        const pool = [];
+        for (let i = 0; i < PICK_LIMIT; i += 1) {
+          if (myPicks[i]) pool.push(myPicks[i]);
+          if (rivalPicks[i]) pool.push(rivalPicks[i]);
+        }
+        return pool;
+      }
+
+      function thumbs(photos) {
+        if (photos.length === 0) {
+          return SKINS.slice(0, 3).map(([b, o]) => `<span style="--b:${b};--o:${o}"></span>`).join('') + '<em class="thumbs__default">기본</em>';
+        }
+        return photos.map((src) => `<img src="${src}" alt="" />`).join('');
+      }
+
+      function joinedHtml() {
+        const set = photoSets[activeSet];
+        const full = myPicks.length >= PICK_LIMIT;
+        const items = set.photos
+          .map((src, i) => {
+            const picked = myPicks.includes(src);
+            return `<li><button class="pick${picked ? ' is-picked' : ''}" type="button" data-pick="${i}" aria-pressed="${picked}" ${!picked && full ? 'disabled' : ''} aria-label="${set.name} 사진 ${i + 1}">
+              <img src="${src}" alt="" /><span class="pick__mark" aria-hidden="true">✓</span>
+            </button></li>`;
+          })
+          .join('');
+        return `
+          <h1 class="lobby__title">친구와 대결</h1>
+          <div>
+            <label class="lobby__label" for="my-name">내 이름 · 친구 화면에 보여요</label>
+            <input id="my-name" class="field" type="text" maxlength="12" value="${myName}" autocomplete="off" style="width:100%" />
+          </div>
+          <div class="lobby__photos">
+            <p class="lobby__label">내 사진 고르기 · <strong>${myPicks.length}/${PICK_LIMIT}장</strong></p>
+            <div class="sets-scroller">
+              <button class="sets-nav sets-nav--prev" type="button" aria-label="앞 묶음 보기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <div class="sets" role="tablist" aria-label="사진 묶음">
+                ${photoSets
+                  .map((s, i) => {
+                    const count = s.photos.filter((src) => myPicks.includes(src)).length;
+                    return `<button class="sets__chip${i === activeSet ? ' is-active' : ''}" type="button" role="tab" aria-selected="${i === activeSet}" data-set="${i}">${s.name}${count ? ` <span>${count}</span>` : ''}</button>`;
+                  })
+                  .join('')}
+              </div>
+              <button class="sets-nav sets-nav--next" type="button" aria-label="뒤 묶음 보기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+            </div>
+            <ul class="picks">${items}</ul>
+            <div class="row">
+              <label class="button">
+                <span>사진 추가</span>
+                <input id="my-photo-file" class="visually-hidden" type="file" accept="image/*" multiple />
+              </label>
+              <label class="button">
+                <span>사진 찍기</span>
+                <input id="my-photo-camera" class="visually-hidden" type="file" accept="image/*" capture="user" />
+              </label>
+            </div>
+          </div>
+          <div class="players">
+            <p class="lobby__label" style="margin:0">함께 쓸 사진 · ${sharedPool().length}/12장 · 사진이 없는 숫자는 기본 과일</p>
+            <div class="player"><span class="player__name">${myName || '나'} (나)</span><span class="thumbs">${thumbs(myPicks)}</span><span class="player__ready">준비됨</span></div>
+            <div class="player"><span class="player__name">박대리</span><span class="thumbs">${thumbs(rivalPicks)}</span><span class="player__ready player__ready--wait">준비 중</span></div>
+          </div>
+          <button class="button button--primary button--wide" type="button">준비 완료</button>
+          <button class="button button--quiet" type="button">나가기</button>`;
+      }
+
+      function refreshJoined() {
+        const track = $('lobby').querySelector('.sets');
+        const scroll = track ? track.scrollLeft : 0;
+        $('lobby').innerHTML = joinedHtml();
+        $('lobby').querySelector('.sets').scrollLeft = scroll;
+        bindJoined();
+      }
+
+      function setupSetScroller(root) {
+        const track = root.querySelector('.sets');
+        const prev = root.querySelector('.sets-nav--prev');
+        const next = root.querySelector('.sets-nav--next');
+        const sync = () => {
+          const hasPrev = track.scrollLeft > 1;
+          const hasNext = track.scrollLeft + track.clientWidth < track.scrollWidth - 1;
+          prev.classList.toggle('is-on', hasPrev);
+          next.classList.toggle('is-on', hasNext);
+          prev.tabIndex = hasPrev ? 0 : -1;
+          next.tabIndex = hasNext ? 0 : -1;
+          track.classList.toggle('has-prev', hasPrev);
+          track.classList.toggle('has-next', hasNext);
+        };
+        if (!track.dataset.scroller) {
+          track.dataset.scroller = 'on';
+          track.addEventListener('scroll', sync, { passive: true });
+          window.addEventListener('resize', sync);
+          prev.addEventListener('click', () => track.scrollBy({ left: -track.clientWidth * 0.7, behavior: 'smooth' }));
+          next.addEventListener('click', () => track.scrollBy({ left: track.clientWidth * 0.7, behavior: 'smooth' }));
+        }
+        const activeChip = track.querySelector('.is-active');
+        if (activeChip) {
+          const left = activeChip.offsetLeft - track.offsetLeft;
+          if (left < track.scrollLeft || left + activeChip.offsetWidth > track.scrollLeft + track.clientWidth) {
+            track.scrollLeft = left - 40;
+          }
+        }
+        sync();
+      }
+
+      function bindJoined() {
+        setupSetScroller($('lobby'));
+        $('my-name').addEventListener('input', (event) => {
+          myName = event.target.value.trim();
+          $('lobby').querySelector('.player__name').textContent = `${myName || '나'} (나)`;
+        });
+        $('lobby')
+          .querySelectorAll('[data-set]')
+          .forEach((button) =>
+            button.addEventListener('click', () => {
+              activeSet = Number(button.dataset.set);
+              refreshJoined();
+            }),
+          );
+        $('lobby')
+          .querySelectorAll('[data-pick]')
+          .forEach((button) =>
+            button.addEventListener('click', () => {
+              const src = photoSets[activeSet].photos[Number(button.dataset.pick)];
+              myPicks = myPicks.includes(src) ? myPicks.filter((p) => p !== src) : [...myPicks, src].slice(0, PICK_LIMIT);
+              refreshJoined();
+            }),
+          );
+        ['my-photo-file', 'my-photo-camera'].forEach((id) => $(id).addEventListener('change', addPhotos));
+      }
+
+      function addPhotos(event) {
+        const files = [...event.target.files];
+        Promise.all(
+          files.map(
+            (file) =>
+              new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.readAsDataURL(file);
+              }),
+          ),
+        ).then((urls) => {
+          photoSets = photoSets.map((set, i) => (i === activeSet ? { ...set, photos: [...set.photos, ...urls] } : set));
+          myPicks = [...myPicks, ...urls].slice(0, PICK_LIMIT);
+          refreshJoined();
+        });
+      }
+
+      function setScores(mine, sent, rival) {
+        $('my-score').textContent = mine;
+        $('my-sent').textContent = sent;
+        $('rival-score').textContent = rival;
+      }
+
+      function dim(me, rival) {
+        myBoard.parentElement.classList.toggle('is-dim', me);
+        rivalBoard.parentElement.classList.toggle('is-dim', rival);
+      }
+
+      function showLobby(html) {
+        live = false;
+        $('cover').hidden = true;
+        $('vs').hidden = true;
+        $('lobby').hidden = false;
+        $('lobby').innerHTML = html;
+      }
+
+      function showBoards(mine, rival, myTray = MY_TRAY, rivalTray = RIVAL_TRAY, rivalDanger = false) {
+        $('vs').hidden = false;
+        $('lobby').hidden = true;
+        $('cover').hidden = true;
+        $('my-overlay').innerHTML = '';
+        $('rival-overlay').innerHTML = '';
+        dim(false, false);
+        setScores('1,284', '3', '1,512');
+        live = true;
+        draw(myBoard, myTray, mine);
+        draw(rivalBoard, rivalTray, rival, { danger: rivalDanger });
+      }
+
+      function render() {
+        SCENES[$('scene').value]();
+      }
+
+      function wobble(time) {
+        if (live && $('scene').value === 'play') {
+          const moved = rivalPile.map((p, i) => ({
+            ...p,
+            x: p.x + Math.sin(time / 380 + i) * 1.6,
+            y: p.y + Math.cos(time / 300 + i * 1.7) * 1.2,
+          }));
+          draw(rivalBoard, RIVAL_TRAY, moved);
+        }
+        if (!reduceMotion) requestAnimationFrame(wobble);
+      }
+
+      function flash(id) {
+        const el = $(id);
+        el.classList.add('is-on');
+        setTimeout(() => el.classList.remove('is-on'), 1400);
+      }
+
+      function dropJunk(board, pileName, junk, target) {
+        const tray = board === myBoard ? MY_TRAY : RIVAL_TRAY;
+        const falling = { ...junk, y: -40 };
+        if (pileName === 'mine') myPile = [...myPile, falling];
+        else rivalPile = [...rivalPile, falling];
+        if (reduceMotion || captureStep) {
+          falling.y = target;
+          draw(board, tray, pileName === 'mine' ? myPile : rivalPile);
+          return;
+        }
+        const start = performance.now();
+        function step(now) {
+          const t = Math.min(1, (now - start) / 650);
+          falling.y = -40 + (target + 40) * (1 - (1 - t) ** 3);
+          if (t >= 1) falling.y = target;
+          draw(board, tray, pileName === 'mine' ? myPile : rivalPile);
+          if (falling.y !== target) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function sendAttack() {
+        if ($('scene').value !== 'play') {
+          $('scene').value = 'play';
+          render();
+        }
+        const attackIndex = myPile.findIndex((p) => p.attack);
+        if (attackIndex >= 0) {
+          const hit = myPile[attackIndex];
+          myPile = myPile.filter((_, i) => i !== attackIndex);
+          myPile.push({ ...hit, l: hit.l + 1, attack: false, y: hit.y - 6 });
+        }
+        $('my-sent').textContent = String(Number($('my-sent').textContent) + 1);
+        draw(myBoard, MY_TRAY, myPile);
+        flash('rival-toast');
+        dropJunk(rivalBoard, 'rival', { x: 250, l: 1, junk: true }, 262);
+      }
+
+      function receiveAttack() {
+        $('my-toast').textContent = '공격을 받았어요';
+        flash('my-toast');
+        dropJunk(myBoard, 'mine', { x: 398, l: 1, junk: true }, 342);
+      }
+
+      function shrinkJunk() {
+        myPile = myPile.map((p) => (p.junk && p.l > 1 && p.x < 300 ? { ...p, l: p.l - 1, y: p.y + 8 } : p));
+        draw(myBoard, MY_TRAY, myPile);
+        $('my-toast').textContent = '방해 블록이 한 단계 작아졌어요';
+        flash('my-toast');
+      }
+
+      function setBig(text) {
+        document.querySelectorAll('.overlay__big').forEach((el) => {
+          el.textContent = text;
+        });
+      }
+
+      let simToken = 0;
+
+      function sleep(ms, token) {
+        if (captureStep) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+          setTimeout(() => (token === simToken ? resolve() : reject(new Error('sim stopped'))), ms);
+        });
+      }
+
+      const params = new URLSearchParams(location.search);
+      const captureStep = Number(params.get('step')) || 0;
+      if (params.has('capture')) document.querySelector('.appbar__mock').hidden = true;
+      if (params.has('phone')) $('stage').classList.add('is-phone');
+      if (params.has('capture')) {
+        const still = document.createElement('style');
+        still.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; }';
+        document.head.append(still);
+      }
+
+      function caption(step, text) {
+        if (captureStep && step > captureStep) throw new Error('sim stopped');
+        const el = $('caption');
+        el.hidden = false;
+        el.innerHTML = `<span class="caption__step">${step}/12</span>${text}`;
+      }
+
+      function scene(value) {
+        document.querySelectorAll('.toast').forEach((el) => el.classList.remove('is-on'));
+        $('scene').value = value;
+        render();
+      }
+
+      function stopSim() {
+        simToken += 1;
+        $('sim').textContent = '흐름 재생';
+        $('caption').hidden = true;
+      }
+
+      async function runSim() {
+        const token = ++simToken;
+        $('sim').textContent = '멈춤';
+        myPile = MY_PILE.map((p) => ({ ...p }));
+        rivalPile = RIVAL_PILE.map((p) => ({ ...p }));
+        const wait = (ms) => sleep(ms, token);
+        try {
+          caption(1, '방을 만들면 초대 코드와 링크가 생겨요. 친구는 링크를 누르거나 코드를 넣고 들어와요.');
+          scene('lobby');
+          await wait(3500);
+          caption(2, '처음엔 둘 다 기본 과일이에요. 각자 내 사진 중에서 최대 6장을 고르면 이름 옆에 보이고, 합쳐서 같이 써요.');
+          myPicks = [];
+          scene('joined');
+          await wait(3500);
+          myPicks = photoSets[0].photos.slice(0, 3);
+          caption(3, '3초 카운트다운 뒤에 동시에 시작해요.');
+          scene('countdown');
+          for (const n of ['3', '2', '1']) {
+            setBig(n);
+            await wait(900);
+          }
+          caption(4, '두 사람 판 모두 함께 고른 사진으로 나와요. 친구 판은 실시간으로 보여요.');
+          scene('play');
+          await wait(3000);
+          caption(5, '빨간 화살표 과일을 합치면 그 크기의 방해 블록이 친구 판에 떨어져요. 시간이 지날수록 이 과일이 더 자주 나와요.');
+          sendAttack();
+          await wait(3000);
+          caption(6, '친구가 공격하면 내 판에도 방해 블록이 떨어져요.');
+          receiveAttack();
+          await wait(3000);
+          caption(7, '방해 블록 옆에서 합치기가 일어나면 한 단계씩 작아지다가 사라져요.');
+          shrinkJunk();
+          await wait(3200);
+          caption(8, "친구가 화면을 바꾸면 둘 다 멈추고 '상사가 왔습니다'가 떠요. 시간 제한은 없어요.");
+          scene('boss');
+          for (let sec = 0; sec <= 4; sec += 1) {
+            const timer = document.querySelector('#my-overlay .overlay__timer');
+            if (timer) timer.textContent = `기다린 시간 0:${String(captureStep ? 12 : sec).padStart(2, '0')}`;
+            await wait(1000);
+          }
+          caption(9, '친구가 돌아오면 3초 뒤에 이어서 해요.');
+          scene('back');
+          document.querySelector('#my-overlay .overlay__title').textContent = '친구가 돌아왔어요';
+          document.querySelector('#my-overlay .overlay__note').textContent = '곧 이어서 합니다.';
+          for (const n of ['3', '2', '1']) {
+            setBig(n);
+            await wait(900);
+          }
+          caption(10, "내가 화면을 바꾸면 나에겐 평소 보고서 문서 화면이 보여요. 친구 화면에는 '상사가 왔습니다'가 떠요.");
+          scene('play');
+          await wait(1500);
+          scene('hidden');
+          await wait(3500);
+          caption(11, '내가 돌아오면 3초 뒤에 둘 다 이어서 해요.');
+          scene('back');
+          for (const n of ['3', '2', '1']) {
+            setBig(n);
+            await wait(900);
+          }
+          caption(12, "친구 판이 먼저 넘치면 내가 이겨요. '한 판 더'로 바로 다시 할 수 있어요.");
+          scene('play');
+          await wait(1500);
+          scene('win');
+          await wait(4500);
+          if (!captureStep) stopSim();
+        } catch (error) {
+          if (!(error instanceof Error && error.message === 'sim stopped')) throw error;
+        }
+      }
+
+      $('scene').addEventListener('change', () => {
+        stopSim();
+        render();
+      });
+      $('sim').addEventListener('click', () => {
+        if ($('sim').textContent === '멈춤') stopSim();
+        else runSim();
+      });
+      $('attack').addEventListener('click', sendAttack);
+      $('phone').addEventListener('click', () => {
+        const on = $('stage').classList.toggle('is-phone');
+        $('phone').textContent = on ? '원래 크기' : '폰 크기';
+      });
+
+      render();
+      requestAnimationFrame(wobble);
+      if (captureStep) runSim();
+    </script>
+  </body>
+</html>

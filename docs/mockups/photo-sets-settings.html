@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <title>목업 · 설정의 사진 묶음</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/document.css" />
+    <style>
+      @property --fade-left {
+        syntax: '<length>';
+        inherits: false;
+        initial-value: 0px;
+      }
+      @property --fade-right {
+        syntax: '<length>';
+        inherits: false;
+        initial-value: 0px;
+      }
+      .sets-scroller {
+        position: relative;
+      }
+      .sets {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 2px 0;
+        --fade-left: 0px;
+        --fade-right: 0px;
+        mask-image: linear-gradient(
+          to right,
+          transparent calc(var(--fade-left) * 0.62),
+          #000 var(--fade-left),
+          #000 calc(100% - var(--fade-right)),
+          transparent calc(100% - var(--fade-right) * 0.62)
+        );
+        transition: --fade-left 220ms var(--ease-out), --fade-right 220ms var(--ease-out);
+      }
+      .sets.has-prev {
+        --fade-left: 56px;
+      }
+      .sets.has-next {
+        --fade-right: 56px;
+      }
+      .sets::-webkit-scrollbar {
+        display: none;
+      }
+      .sets__chip {
+        flex: none;
+        white-space: nowrap;
+      }
+      .sets-nav {
+        position: absolute;
+        top: 50%;
+        translate: 0 -50%;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 220ms var(--ease-out);
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--line-strong);
+        border-radius: 50%;
+        background: var(--surface);
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .sets-nav.is-on {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .sets-nav--prev {
+        left: 0;
+      }
+      .sets-nav--next {
+        right: 0;
+      }
+      .sets__chip {
+        min-height: 36px;
+        padding: 0 14px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .sets__chip span {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .sets__chip.is-active {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent-strong);
+        font-weight: 600;
+      }
+      .sets__chip--new {
+        border-style: dashed;
+        color: var(--muted);
+      }
+      .set-name {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .set-name .field {
+        flex: 1;
+        min-width: 0;
+      }
+      .sub-label {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .count {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="appbar">
+      <svg class="appbar__icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path>
+        <path d="M14 3v5h5M9 13h6M9 17h4"></path>
+      </svg>
+      <span class="appbar__title">주간보고서</span>
+      <span class="appbar__status">저장됨</span>
+    </header>
+
+    <main class="workspace">
+      <section class="screen">
+        <div class="settings">
+          <header class="settings__head">
+            <h1 class="settings__title">설정</h1>
+            <button class="button button--quiet" type="button">돌아가기</button>
+          </header>
+
+          <section class="panel section">
+            <label class="section__title" for="settings-name">이름</label>
+            <input id="settings-name" class="field" type="text" value="주간보고서" />
+            <p class="hint">바꾸면 시작 화면 제목과 브라우저 탭 이름이 함께 바뀝니다.</p>
+          </section>
+
+          <section class="panel section">
+            <h2 class="section__title">떨어지는 사진</h2>
+            <p class="sub-label">사진 묶음</p>
+            <div id="sets-scroller" class="sets-scroller">
+              <button class="sets-nav sets-nav--prev" type="button" aria-label="앞 묶음 보기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <div id="sets" class="sets" role="tablist" aria-label="사진 묶음"></div>
+              <button class="sets-nav sets-nav--next" type="button" aria-label="뒤 묶음 보기"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+            </div>
+            <div class="set-name">
+              <input id="set-name" class="field" type="text" maxlength="12" aria-label="묶음 이름" />
+              <button id="set-delete" class="button button--quiet" type="button">묶음 지우기</button>
+            </div>
+            <ul id="photos" class="photos"></ul>
+            <div class="row">
+              <label class="button">
+                <span>사진 추가</span>
+                <input id="photo-file" class="visually-hidden" type="file" accept="image/*" multiple />
+              </label>
+              <label class="button">
+                <span>사진 찍기</span>
+                <input id="photo-camera" class="visually-hidden" type="file" accept="image/*" capture="user" />
+              </label>
+            </div>
+            <p id="count" class="count"></p>
+            <p class="hint">넣은 사진은 무작위로 섞여 나옵니다. 같은 숫자는 항상 같은 사진이고, 나머지 숫자는 기본 과일로 나옵니다. 여기서 고른 묶음은 친구와 대결할 때도 먼저 골라져 있어요. 사진은 이 브라우저 안에만 저장됩니다.</p>
+          </section>
+
+          <section class="panel section">
+            <h2 class="section__title">배경화면</h2>
+            <div class="background-preview">게임판 뒤에 깔리는 그림</div>
+            <div class="row">
+              <button class="button button--primary" type="button">사진 고르기</button>
+              <button class="button" type="button">기본으로</button>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const MAX_PHOTOS = 12;
+
+      function samplePhoto(hue, letter) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 96;
+        const g = c.getContext('2d');
+        const grad = g.createLinearGradient(0, 0, 96, 96);
+        grad.addColorStop(0, `hsl(${hue} 70% 72%)`);
+        grad.addColorStop(1, `hsl(${hue + 40} 60% 48%)`);
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 96, 96);
+        g.fillStyle = 'rgba(255,255,255,.82)';
+        g.beginPath();
+        g.arc(48, 30, 15, 0, Math.PI * 2);
+        g.fill();
+        g.beginPath();
+        g.ellipse(48, 84, 32, 30, 0, Math.PI, 0);
+        g.fill();
+        g.fillStyle = `hsl(${hue} 45% 30%)`;
+        g.font = '700 13px system-ui';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(letter, 48, 31);
+        return c.toDataURL();
+      }
+
+      let sets = [
+        { name: '내 사진', photos: [samplePhoto(200, '고'), samplePhoto(20, '양'), samplePhoto(120, '강')] },
+        { name: '팀원들', photos: [samplePhoto(330, '김'), samplePhoto(90, '이'), samplePhoto(180, '최'), samplePhoto(40, '정'), samplePhoto(270, '한')] },
+        { name: '가족', photos: [samplePhoto(10, '엄'), samplePhoto(140, '아')] },
+        { name: '입사 동기', photos: [samplePhoto(220, '윤'), samplePhoto(80, '서')] },
+        { name: '고양이', photos: [samplePhoto(30, '냥')] },
+      ];
+      let active = 0;
+      const $ = (id) => document.getElementById(id);
+
+      function update(photos) {
+        sets = sets.map((set, i) => (i === active ? { ...set, photos } : set));
+        render();
+      }
+
+      function setupSetScroller(root) {
+        const track = root.querySelector('.sets');
+        const prev = root.querySelector('.sets-nav--prev');
+        const next = root.querySelector('.sets-nav--next');
+        const sync = () => {
+          const hasPrev = track.scrollLeft > 1;
+          const hasNext = track.scrollLeft + track.clientWidth < track.scrollWidth - 1;
+          prev.classList.toggle('is-on', hasPrev);
+          next.classList.toggle('is-on', hasNext);
+          prev.tabIndex = hasPrev ? 0 : -1;
+          next.tabIndex = hasNext ? 0 : -1;
+          track.classList.toggle('has-prev', hasPrev);
+          track.classList.toggle('has-next', hasNext);
+        };
+        if (!track.dataset.scroller) {
+          track.dataset.scroller = 'on';
+          track.addEventListener('scroll', sync, { passive: true });
+          window.addEventListener('resize', sync);
+          prev.addEventListener('click', () => track.scrollBy({ left: -track.clientWidth * 0.7, behavior: 'smooth' }));
+          next.addEventListener('click', () => track.scrollBy({ left: track.clientWidth * 0.7, behavior: 'smooth' }));
+        }
+        const activeChip = track.querySelector('.is-active');
+        if (activeChip) {
+          const left = activeChip.offsetLeft - track.offsetLeft;
+          if (left < track.scrollLeft || left + activeChip.offsetWidth > track.scrollLeft + track.clientWidth) {
+            track.scrollLeft = left - 40;
+          }
+        }
+        sync();
+      }
+
+      function render() {
+        const set = sets[active];
+        $('sets').innerHTML =
+          sets
+            .map(
+              (s, i) =>
+                `<button class="sets__chip${i === active ? ' is-active' : ''}" type="button" role="tab" aria-selected="${i === active}" data-set="${i}">${s.name} <span>${s.photos.length}</span></button>`,
+            )
+            .join('') + '<button class="sets__chip sets__chip--new" type="button" data-new>+ 새 묶음</button>';
+        $('set-name').value = set.name;
+        $('set-delete').hidden = sets.length === 1;
+        $('photos').innerHTML = set.photos
+          .map(
+            (src, i) => `<li class="photos__item">
+              <button class="photos__edit" type="button" aria-label="넣은 사진 ${i + 1} 위치 다시 맞추기"><img class="photos__image" src="${src}" alt="" /></button>
+              <button class="photos__remove" type="button" data-remove="${i}" aria-label="넣은 사진 ${i + 1} 지우기"><span class="photos__remove-mark" aria-hidden="true">×</span></button>
+            </li>`,
+          )
+          .join('');
+        $('count').textContent = `${set.photos.length}/${MAX_PHOTOS}장 · 고른 묶음: ${set.name}`;
+        setupSetScroller($('sets-scroller'));
+      }
+
+      $('sets').addEventListener('click', (event) => {
+        const chip = event.target.closest('button');
+        if (!chip) return;
+        if (chip.hasAttribute('data-new')) {
+          sets = [...sets, { name: `묶음 ${sets.length + 1}`, photos: [] }];
+          active = sets.length - 1;
+        } else {
+          active = Number(chip.dataset.set);
+        }
+        render();
+      });
+
+      $('set-name').addEventListener('change', (event) => {
+        const name = event.target.value.trim() || sets[active].name;
+        sets = sets.map((set, i) => (i === active ? { ...set, name } : set));
+        render();
+      });
+
+      $('set-delete').addEventListener('click', () => {
+        sets = sets.filter((_, i) => i !== active);
+        active = 0;
+        render();
+      });
+
+      $('photos').addEventListener('click', (event) => {
+        const remove = event.target.closest('[data-remove]');
+        if (!remove) return;
+        const index = Number(remove.dataset.remove);
+        update(sets[active].photos.filter((_, i) => i !== index));
+      });
+
+      function addPhotos(event) {
+        const room = MAX_PHOTOS - sets[active].photos.length;
+        const files = [...event.target.files].slice(0, room);
+        Promise.all(
+          files.map(
+            (file) =>
+              new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.readAsDataURL(file);
+              }),
+          ),
+        ).then((urls) => update([...sets[active].photos, ...urls]));
+      }
+
+      $('photo-file').addEventListener('change', addPhotos);
+      $('photo-camera').addEventListener('change', addPhotos);
+
+      render();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>목업 · 친구와 대결 단계별 화면</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      body {
+        padding: 32px 20px 64px;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+      }
+      .lead {
+        margin: 0 0 28px;
+        color: var(--muted);
+      }
+      .step {
+        margin-bottom: 40px;
+        padding: 20px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+      .step h2 {
+        margin: 0 0 4px;
+        font-size: 17px;
+      }
+      .step h2 span {
+        margin-right: 8px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .step p {
+        margin: 0 0 16px;
+        color: var(--muted);
+      }
+      .shots {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .shots figure {
+        margin: 0;
+      }
+      .shots img {
+        display: block;
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+      }
+      .shots figcaption {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      @media (max-width: 760px) {
+        .shots {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>친구와 대결 · 단계별 화면</h1>
+      <p class="lead">목업의 "흐름 재생"을 단계마다 멈춰서 찍은 화면입니다. 왼쪽은 컴퓨터, 오른쪽은 휴대폰입니다.</p>
+      <div id="steps"></div>
+    </main>
+    <script>
+      const STEPS = [
+        ['방 만들기', '방을 만들면 초대 코드와 링크가 생겨요. 친구는 링크를 누르거나 코드를 넣고 들어와요.'],
+        ['친구 들어옴 · 이름과 함께 쓸 사진', '방에 들어가면 둘 다 기본 과일로 시작해요. 각자 이름을 적고, 내 브라우저에 있는 사진 중에서 최대 6장을 한 장씩 골라요. 고른 사진은 그 사람 이름 옆에 보여요. 묶음 탭은 사진을 찾기 쉽게 나눠 보여 줄 뿐이고, 여러 묶음에서 섞어 골라도 돼요. 둘이 고른 사진을 합쳐 최대 12장을 같이 써요. 사진을 더 넣거나 휴대폰 카메라로 바로 찍을 수도 있어요.'],
+        ['카운트다운', '3초 카운트다운 뒤에 동시에 시작해요.'],
+        ['대결 중', '두 사람 판 모두 함께 고른 사진으로 나와요. 같은 숫자는 두 판에서 같은 사진이고, 사진이 없는 숫자는 기본 과일로 나와요. 친구 판은 실시간으로 보여요.'],
+        ['공격 보내기', '빨간 화살표 과일을 합치면 그 크기의 방해 블록이 친구 판에 떨어져요. 처음엔 10개 중 1개꼴로 나오고, 1분마다 더 자주 나와서 최대 4개 중 1개까지 늘어나요.'],
+        ['공격 받기', '친구가 공격하면 내 판에도 방해 블록이 떨어져요.'],
+        ['방해 블록 작아짐', '방해 블록 옆에서 합치기가 일어나면 한 단계씩 작아지다가 사라져요.'],
+        ['상사가 왔습니다', '친구가 화면을 바꾸면 둘 다 멈춰요. 시간 제한은 없어요.'],
+        ['친구 복귀', '친구가 돌아오면 3초 뒤에 이어서 해요.'],
+        ['내가 화면 바꿈', "내가 화면을 바꾸면 나에겐 평소 보고서 문서 화면이 보여요. 대결 중이라는 표시는 없어요. 친구 화면에는 '상사가 왔습니다'가 떠요."],
+        ['내가 돌아옴', '내가 돌아오면 3초 뒤에 둘 다 이어서 해요.'],
+        ['승리', "친구 판이 먼저 넘치면 내가 이겨요. '한 판 더'로 바로 다시 할 수 있어요."],
+      ];
+      document.getElementById('steps').innerHTML = STEPS.map(
+        ([title, text], i) => `
+        <section class="step">
+          <h2><span>${i + 1}/${STEPS.length}</span>${title}</h2>
+          <p>${text}</p>
+          <div class="shots">
+            <figure><img src="./versus-steps/desktop-${i + 1}.png" alt="${title} 컴퓨터 화면" loading="lazy" /><figcaption>컴퓨터</figcaption></figure>
+            <figure><img src="./versus-steps/phone-${i + 1}.png" alt="${title} 휴대폰 화면" loading="lazy" /><figcaption>휴대폰</figcaption></figure>
+          </div>
+        </section>`,
+      ).join('');
+    </script>
+  </body>
+</html>
