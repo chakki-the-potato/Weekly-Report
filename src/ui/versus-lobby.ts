@@ -1,10 +1,10 @@
-import { t } from '../i18n/i18n';
+import { currentLocale, t } from '../i18n/i18n';
 import type { PhotoLibrary } from '../settings/photo-library';
 import type { PhotoCropper } from './photo-cropper';
 import type { PoolPicker } from './pool-picker';
 import { fruitOf } from '../render/fruit-skins';
-import { roomLink } from '../versus/player-identity';
 import { MAX_PLAYER_PHOTOS, type PlayerInfo, type RoomView, type Seat } from '../versus/protocol';
+import { roomUrl } from '../versus/room-link';
 import { sharedPhotoPool } from '../versus/shared-photos';
 import { requireElement } from './dom';
 import { VersusPhotoPicker } from './versus-photo-picker';
@@ -208,8 +208,12 @@ export class VersusLobby {
     this.host.sendProfile(this.name(), this.picker.shrunkPicks());
   }
 
+  private inviteUrl(): string {
+    return roomUrl(window.location.origin, this.code, currentLocale());
+  }
+
   private async copyLink(): Promise<void> {
-    const link = roomLink(this.code);
+    const link = this.inviteUrl();
     try {
       await navigator.clipboard.writeText(link);
       this.copyStatus.textContent = t('versusLinkCopied');
@@ -223,7 +227,7 @@ export class VersusLobby {
   }
 
   private async share(): Promise<void> {
-    const url = roomLink(this.code);
+    const url = this.inviteUrl();
     try {
       await navigator.share({ title: t('versusTitle'), text: t('versusShareText', { code: this.code }), url });
     } catch (error) {

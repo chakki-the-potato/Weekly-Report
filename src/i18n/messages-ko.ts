@@ -185,6 +185,8 @@ export const ko = {
   documentNoText: '"{file}"에는 글자가 없어요. 스캔한 사진으로 만든 PDF 같습니다.',
   documentStorageFull: '문서가 너무 커서 브라우저에 저장할 수 없어요. 그림이 적은 파일로 다시 해 보세요.',
   versusOpen: '친구와 대결',
+  versusPreviewTitle: '친구가 대결을 신청했습니다 | 주간보고서인 척하는 합치기 게임',
+  versusPreviewDescription: '링크를 누르면 바로 대결 방으로 들어갑니다. 초대 코드 {code}',
   versusTitle: '친구와 대결',
   versusCreate: '방 만들기',
   versusOr: '또는',

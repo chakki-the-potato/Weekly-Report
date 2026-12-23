@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { SITE_URL, challengeUrl, readChallengeLocale, readChallengeScore } from '../src/ui/challenge-link';
+import { readLinkLocale } from '../src/links/link-locale';
+import {
+  SITE_URL,
+  challengeUrl,
+  readChallenge,
+  readChallengeScore,
+  readChallengeSeed,
+  withoutChallenge,
+} from '../src/ui/challenge-link';
 
 describe('challenge link', () => {
   it('builds a challenge URL for positive scores', () => {
@@ -36,16 +44,41 @@ describe('challenge link', () => {
   });
 });
 
-describe('challenge locale', () => {
+describe('link locale', () => {
   it('reads a supported locale', () => {
-    expect(readChallengeLocale('?s=1&l=en')).toBe('en');
-    expect(readChallengeLocale('?l=ko&s=1')).toBe('ko');
+    expect(readLinkLocale('?s=1&l=en')).toBe('en');
+    expect(readLinkLocale('?l=ko&s=1')).toBe('ko');
   });
 
   it('falls back to Korean for anything else', () => {
-    expect(readChallengeLocale('')).toBe('ko');
-    expect(readChallengeLocale('?s=1')).toBe('ko');
-    expect(readChallengeLocale('?l=EN')).toBe('ko');
-    expect(readChallengeLocale('?l=fr')).toBe('ko');
+    expect(readLinkLocale('')).toBe('ko');
+    expect(readLinkLocale('?s=1')).toBe('ko');
+    expect(readLinkLocale('?l=EN')).toBe('ko');
+    expect(readLinkLocale('?l=fr')).toBe('ko');
+  });
+});
+
+describe('challenge seed', () => {
+  it('survives a round trip through the link', () => {
+    for (const seed of [0, 1, 123456789, 0xffffffff]) {
+      expect(readChallenge(new URL(challengeUrl(52000, 'ko', seed)).search)).toEqual({ score: 52000, seed });
+    }
+  });
+
+  it('still accepts older links without a seed', () => {
+    expect(readChallenge('?s=52000&l=ko')).toEqual({ score: 52000, seed: null });
+    expect(readChallenge('?g=abc')).toBeNull();
+  });
+
+  it('rejects a seed that is not a 32-bit number', () => {
+    expect(readChallengeSeed('?g=zzzzzzz')).toBeNull();
+    expect(readChallengeSeed('?g=-1')).toBeNull();
+    expect(readChallengeSeed('?g=ABC')).toBeNull();
+    expect(readChallengeSeed('?g=')).toBeNull();
+  });
+
+  it('removes only the challenge from the address', () => {
+    expect(withoutChallenge('?s=1&l=ko&g=2')).toBe('');
+    expect(withoutChallenge('?utm_source=x&s=1&l=ko&g=2')).toBe('?utm_source=x');
   });
 });

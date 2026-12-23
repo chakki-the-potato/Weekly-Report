@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readChallengeLocale, readChallengeScore } from '../src/ui/challenge-link';
+import { readLinkLocale } from '../src/links/link-locale';
+import { readChallengeScore } from '../src/ui/challenge-link';
 import { challengePreview } from '../worker/challenge-preview';
 
 describe('challenge preview', () => {
@@ -30,11 +31,15 @@ describe('challenge preview', () => {
     });
   });
 
+  it('keeps the fruit order of the challenge in the url', () => {
+    expect(challengePreview('?s=20000&l=ko&g=zik0zj')?.url).toBe('https://weekmemo.com/?s=20000&l=ko&g=zik0zj');
+  });
+
   it('points the url back at the same challenge', () => {
     const preview = challengePreview('?s=123456&l=en');
     expect(preview).not.toBeNull();
     const search = new URL(preview?.url ?? '').search;
     expect(readChallengeScore(search)).toBe(123456);
-    expect(readChallengeLocale(search)).toBe('en');
+    expect(readLinkLocale(search)).toBe('en');
   });
 });

@@ -1,8 +1,8 @@
-import { isRoomCode, normalizeRoomCode } from './protocol';
+import { isRoomCode } from './protocol';
+import { readRoomCode, withoutRoom } from './room-link';
 
 const PLAYER_KEY = 'weekly-report.versus.player';
 const ROOM_KEY = 'weekly-report.versus.room';
-const ROOM_PARAM = 'room';
 
 export function playerId(): string {
   const stored = localStorage.getItem(PLAYER_KEY);
@@ -28,16 +28,10 @@ export function forgetRoom(): void {
 }
 
 export function takeRoomFromUrl(): string | null {
-  const url = new URL(window.location.href);
-  const raw = url.searchParams.get(ROOM_PARAM);
-  if (raw === null) {
-    return null;
+  const { pathname, search, hash } = window.location;
+  const code = readRoomCode(search);
+  if (code !== null) {
+    history.replaceState(history.state, '', `${pathname}${withoutRoom(search)}${hash}`);
   }
-  url.searchParams.delete(ROOM_PARAM);
-  history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
-  return normalizeRoomCode(raw);
-}
-
-export function roomLink(code: string): string {
-  return `${window.location.origin}/?${ROOM_PARAM}=${code}`;
+  return code;
 }

@@ -187,6 +187,8 @@ export const en: Readonly<Record<keyof typeof ko, string>> = {
   documentNoText: '"{file}" has no text. It looks like a PDF made from scanned images.',
   documentStorageFull: 'The document is too big to save in this browser. Try a file with fewer images.',
   versusOpen: 'Play a friend',
+  versusPreviewTitle: 'A friend challenged you to a match | A merge game disguised as a weekly report',
+  versusPreviewDescription: 'Open the link to go straight into the room. Invite code {code}',
   versusTitle: 'Play a friend',
   versusCreate: 'Create a room',
   versusOr: 'or',
