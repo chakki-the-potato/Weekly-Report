@@ -5,6 +5,7 @@ const TEXT_ATTRIBUTE = 'data-i18n';
 const ATTRIBUTE_TARGETS: Readonly<Record<string, string>> = {
   'data-i18n-aria-label': 'aria-label',
   'data-i18n-placeholder': 'placeholder',
+  'data-i18n-href': 'href',
 };
 
 function keyOf(element: Element, attribute: string): MessageKey {

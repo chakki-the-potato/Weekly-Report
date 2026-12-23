@@ -10,6 +10,9 @@ export class ScorePosting {
   private gameRowId: number | null = null;
   private lastRowId: number | null = null;
   private ticket: Promise<string | null> = Promise.resolve(null);
+  private readyTicket: string | null = null;
+
+  constructor(private readonly nicknameRejected: () => void) {}
 
   get currentId(): number | null {
     return this.gameRowId;
@@ -19,6 +22,10 @@ export class ScorePosting {
     return this.lastRowId;
   }
 
+  get currentTicket(): string | null {
+    return this.readyTicket;
+  }
+
   reset(): void {
     this.request += 1;
     this.gameRowId = null;
@@ -26,21 +33,24 @@ export class ScorePosting {
     this.line.textContent = '';
   }
 
-  begin(): void {
+  begin(savedTicket: string | null): void {
     this.reset();
-    this.ticket = this.fetchTicket();
+    this.readyTicket = savedTicket;
+    const ticket = savedTicket === null ? this.fetchTicket() : Promise.resolve(savedTicket);
+    this.ticket = ticket;
+    void ticket.then((value: string | null) => {
+      if (this.ticket === ticket) {
+        this.readyTicket = value;
+      }
+    });
   }
 
   post(nickname: string, score: number): void {
     this.reset();
-    if (score <= 0) {
+    if (score <= 0 || nickname === '') {
       return;
     }
     this.line.hidden = false;
-    if (nickname === '') {
-      this.line.textContent = t('rankingHint');
-      return;
-    }
     this.line.textContent = t('rankingSubmitting');
     void this.submit(nickname, score, this.request);
   }
@@ -94,8 +104,12 @@ export class ScorePosting {
         body: error.body,
         score,
       });
-      if (request === this.request) {
-        this.line.textContent = t(this.failureMessage(error));
+      if (request !== this.request) {
+        return;
+      }
+      this.line.textContent = t(this.failureMessage(error));
+      if (isNicknameRejected(error)) {
+        this.nicknameRejected();
       }
     }
   }

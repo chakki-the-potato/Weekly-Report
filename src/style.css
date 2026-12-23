@@ -547,17 +547,18 @@ html:has(#screen-game:not([hidden])) body {
 .start {
   width: var(--board-width);
   min-height: var(--panel-height);
-  padding: 32px 28px 28px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
+  word-break: keep-all;
 }
 
 .start__section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-top: 20px;
+  gap: 8px;
+  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 
@@ -573,7 +574,7 @@ html:has(#screen-game:not([hidden])) body {
   padding-left: 20px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   text-wrap: pretty;
 }
 
@@ -601,6 +602,11 @@ html:has(#screen-game:not([hidden])) body {
   line-height: 1.3;
   text-wrap: balance;
   overflow-wrap: anywhere;
+}
+
+.start__pitch {
+  margin: 0;
+  text-wrap: pretty;
 }
 
 .start__best {
@@ -637,12 +643,6 @@ html:has(#screen-game:not([hidden])) body {
   overflow-wrap: anywhere;
 }
 
-.start__nickname {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 .start__actions {
   display: flex;
   flex-direction: column;
@@ -651,7 +651,14 @@ html:has(#screen-game:not([hidden])) body {
 
 .start__row {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+.start__row .button {
+  flex: 1 1 0;
+  min-width: max-content;
+  padding: 0 8px;
 }
 
 .game {
@@ -711,6 +718,24 @@ html:has(#screen-game:not([hidden])) body {
   cursor: grab;
 }
 
+.guide {
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+  word-break: keep-all;
+  pointer-events: none;
+}
 
 .cover {
   width: var(--board-width);
@@ -903,6 +928,63 @@ html:has(#screen-game:not([hidden])) body {
   gap: 10px;
 }
 
+.overlay__nickname {
+  width: 100%;
+  margin: 0 0 8px;
+  display: flex;
+  gap: 8px;
+}
+
+.overlay__nickname .field {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.overlay__nickname .button {
+  flex: none;
+  min-height: 44px;
+}
+
+.overlay--result {
+  padding: 8px 6cqi;
+  justify-content: safe center;
+  gap: 4px;
+  overflow-y: auto;
+  word-break: keep-all;
+}
+
+.overlay--result > * {
+  flex: none;
+}
+
+.overlay--result .overlay__score {
+  line-height: 1.15;
+}
+
+.overlay--result .overlay__note,
+.overlay--result .overlay__challenge {
+  margin-bottom: 6px;
+}
+
+.overlay--result .overlay__rank {
+  margin-bottom: 6px;
+  padding: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 8px;
+}
+
+.overlay--result .overlay__rank-next {
+  flex-basis: 100%;
+}
+
+.overlay--result .overlay__actions {
+  gap: 8px;
+}
+
 @keyframes overlay-in {
   from {
     opacity: 0;
@@ -939,12 +1021,17 @@ html:has(#screen-game:not([hidden])) body {
 .dialog__text {
   margin: 0 0 12px;
   color: var(--muted);
+  word-break: keep-all;
 }
 
 .dialog__actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.dialog__actions--stacked {
+  flex-direction: column;
 }
 
 .crop {
@@ -1584,6 +1671,12 @@ html:has(#screen-versus:not([hidden])) .docwin {
   opacity: 1;
 }
 
+.toast--milestone {
+  top: 24%;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
 .lobby {
   width: min(400px, 100cqw);
   max-height: 100cqh;
@@ -1917,8 +2010,17 @@ html:has(#screen-versus:not([hidden])) .docwin {
   padding: 4px;
 }
 
+.pointer-only {
+  display: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .camera-only {
+  .camera-only,
+  .touch-only {
     display: none;
+  }
+
+  .pointer-only {
+    display: inline;
   }
 }

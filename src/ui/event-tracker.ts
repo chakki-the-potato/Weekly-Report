@@ -3,10 +3,13 @@ export type TrackedEvent =
   | 'first_drop'
   | 'first_merge'
   | 'hide'
+  | 'rank_up'
+  | 'run_resume'
   | 'game_over'
   | 'share_open'
   | 'share'
   | 'challenge_visit'
+  | 'challenge_result'
   | 'ranking_open'
   | 'score_submit';
 export type ShareMethod = 'sheet' | 'copy' | 'x' | 'threads' | 'save';

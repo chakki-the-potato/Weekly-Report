@@ -2,14 +2,15 @@ import { applyDocumentText } from '../i18n/document-text';
 import { currentLocale, formatNumber, setLocale, t } from '../i18n/i18n';
 import { loadLocale, saveLocale, type Locale } from '../i18n/locale';
 import { rankNameKey, rankOf } from '../game/rank';
-import { normalizeNickname } from '../leaderboard/score-api';
 import { paintEvolutionStrip, stripValues } from '../render/evolution-strip';
 import { paintStartPreview } from '../render/start-preview';
 import { loadImages } from '../settings/image-files';
 import type { PhotoEntry } from '../settings/photo-entry';
 import { PhotoLibrary } from '../settings/photo-library';
-import { DEFAULT_NAME, loadSettings, saveSettings, type Settings } from '../settings/settings-store';
-import { readChallengeScore } from './challenge-link';
+import { DEFAULT_NAME, StorageFullError, loadSettings, saveSettings, type Settings } from '../settings/settings-store';
+import type { RunStart, SavedRun } from '../solo/run-save';
+import type { RunResult } from '../solo/solo-run';
+import { ActiveChallenge } from './active-challenge';
 import { requireElement } from './dom';
 import { trackEvent } from './event-tracker';
 import { DocumentController } from './document-controller';
@@ -19,6 +20,7 @@ import { HideMode } from './hide-mode';
 import { LeaderboardDialog } from './leaderboard-dialog';
 import { PhotoCropper } from './photo-cropper';
 import { PoolPicker } from './pool-picker';
+import { ResumeOffer } from './resume-offer';
 import { SettingsScreen } from './settings-screen';
 import { ShareDialog } from './share-dialog';
 import { VersusScreen } from './versus-screen';
@@ -45,8 +47,13 @@ export class App {
   private readonly startStrip: HTMLCanvasElement = requireElement('start-strip', HTMLCanvasElement);
   private readonly startPreview: HTMLCanvasElement = requireElement('start-preview', HTMLCanvasElement);
   private readonly startChallenge: HTMLParagraphElement = requireElement('start-challenge', HTMLParagraphElement);
-  private readonly challenge: number | null = readChallengeScore(window.location.search);
-  private readonly nicknameInput: HTMLInputElement = requireElement('start-nickname', HTMLInputElement);
+  private readonly challenge: ActiveChallenge = new ActiveChallenge();
+  private readonly resumeOffer: ResumeOffer = new ResumeOffer({
+    challenge: () => this.challenge.current,
+    resume: (run: SavedRun) => {
+      void this.play(run);
+    },
+  });
   private readonly leaderboardDialog: LeaderboardDialog = new LeaderboardDialog();
   private readonly library: PhotoLibrary = new PhotoLibrary({
     activeSetId: () => this.settings.activeSetId,
@@ -59,11 +66,12 @@ export class App {
   );
   private readonly gameScreen: GameScreen = new GameScreen({
     best: () => this.settings.best,
+    runAfter: (last: RunResult) => this.challenge.runAfter(last),
     exit: () => this.show('start'),
-    finished: (score: number) => this.recordScore(score),
-    share: (score: number) => this.shareDialog.open(score),
-    challenge: () => this.challenge,
+    finished: (run: RunResult) => this.recordScore(run),
+    share: (score: number, seed: number) => this.shareDialog.open({ score, seed }),
     nickname: () => this.settings.nickname,
+    setNickname: (nickname: string) => this.keep({ ...this.settings, nickname }),
     ranking: (highlightId: number | null) => this.leaderboardDialog.open(highlightId),
   });
   private readonly documents: DocumentController = new DocumentController(() =>
@@ -92,7 +100,7 @@ export class App {
 
   constructor() {
     requireElement('start-play', HTMLButtonElement).addEventListener('click', () => {
-      void this.play();
+      void this.play(this.challenge.newRun());
     });
     requireElement('start-versus', HTMLButtonElement).addEventListener('click', () => {
       this.versusScreen.openHome();
@@ -100,11 +108,13 @@ export class App {
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        this.gameScreen.save();
         this.versusScreen.away('hidden');
       } else {
         this.versusScreen.back('hidden');
       }
     });
+    window.addEventListener('pagehide', () => this.gameScreen.save());
     requireElement('start-setting', HTMLButtonElement).addEventListener('click', () => {
       this.settingsScreen.refresh();
       this.show('settings');
@@ -112,10 +122,6 @@ export class App {
     requireElement('start-ranking', HTMLButtonElement).addEventListener('click', () =>
       this.leaderboardDialog.open(this.gameScreen.lastSubmittedId()),
     );
-    this.nicknameInput.value = this.settings.nickname;
-    this.nicknameInput.addEventListener('input', () => {
-      this.commit({ ...this.settings, nickname: normalizeNickname(this.nicknameInput.value) });
-    });
     const startResize = new ResizeObserver(() => this.paintStartStrip());
     startResize.observe(this.startStrip);
     startResize.observe(this.startPreview);
@@ -128,7 +134,7 @@ export class App {
     this.libraryLoaded = this.library.load().then(() => this.settingsScreen.refresh());
     this.show('start');
     this.versusScreen.restore();
-    if (this.challenge !== null) {
+    if (this.challenge.current !== null) {
       trackEvent('challenge_visit');
     }
   }
@@ -164,6 +170,8 @@ export class App {
       element.hidden = key !== name;
     }
     if (name === 'start') {
+      this.showChallenge();
+      this.resumeOffer.refresh();
       this.paintStartStrip();
     }
   }
@@ -180,10 +188,10 @@ export class App {
     }
   }
 
-  private async play(): Promise<void> {
+  private async play(start: RunStart): Promise<void> {
     const images = await this.activeImages();
     this.show('game');
-    this.gameScreen.start(images);
+    this.gameScreen.start(images, start);
   }
 
   private async activeImages(): Promise<readonly HTMLImageElement[]> {
@@ -197,9 +205,24 @@ export class App {
     this.applySettings();
   }
 
-  private recordScore(score: number): void {
-    if (score > this.settings.best) {
-      this.commit({ ...this.settings, best: score });
+  /** For what a player earns at the end of a run: it counts for this visit even when the browser is out of space. */
+  private keep(next: Settings): void {
+    try {
+      this.commit(next);
+    } catch (error) {
+      if (!(error instanceof StorageFullError)) {
+        throw error;
+      }
+      console.warn('settings.save_failed', { best: next.best, detail: error.message });
+      this.settings = next;
+      this.applySettings();
+    }
+  }
+
+  private recordScore(run: RunResult): void {
+    this.challenge.settle(run);
+    if (run.score > this.settings.best) {
+      this.keep({ ...this.settings, best: run.score });
     }
   }
 
@@ -212,18 +235,20 @@ export class App {
   private applyLocale(): void {
     applyDocumentText();
     this.startStrip.setAttribute('aria-label', t('mergeOrderAria', { values: stripValues() }));
-    this.showChallenge();
     this.applySettings();
   }
 
   private showChallenge(): void {
-    this.startChallenge.hidden = this.challenge === null;
-    if (this.challenge !== null) {
-      this.startChallenge.textContent = t('challengeReceived', {
-        score: formatNumber(this.challenge),
-        rank: t(rankNameKey(rankOf(this.challenge))),
-      });
+    const challenge = this.challenge.current;
+    this.startChallenge.hidden = challenge === null;
+    if (challenge === null) {
+      return;
     }
+    const received = t('challengeReceived', {
+      score: formatNumber(challenge.score),
+      rank: t(rankNameKey(rankOf(challenge.score))),
+    });
+    this.startChallenge.textContent = challenge.seed === null ? received : `${received} ${t('challengeSameOrder')}`;
   }
 
   private applySettings(): void {

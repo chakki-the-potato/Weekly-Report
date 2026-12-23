@@ -4,7 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
     <title>Weekly Report</title>
-    <meta name="description" content="키 하나로 보고서로 변신. A merge game disguised as a weekly work report." />
+    <meta name="description" content="키 하나로 업무 화면으로 바뀌는 과일 합치기 게임. A fruit merge game disguised as a weekly work report." />
+    <meta name="theme-color" content="#1e4b8d" />
+    <link rel="canonical" href="https://weekmemo.com/" />
+    <link rel="alternate" hreflang="ko" href="https://weekmemo.com/ko/" />
+    <link rel="alternate" hreflang="en" href="https://weekmemo.com/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://weekmemo.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Weekly Report" />
     <meta property="og:title" content="주간보고서인 척하는 합치기 게임 · Weekly Report" />
@@ -15,18 +20,11 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest-en.webmanifest" data-i18n-href="manifestUrl" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/document.css" />
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-QW4W7RCYZC"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag('js', new Date());
-      gtag('set', { page_title: 'Weekly Report' });
-      gtag('config', 'G-QW4W7RCYZC');
-    </script>
+    <script defer src="/analytics.js"></script>
   </head>
   <body>
     <header id="appbar" class="appbar">
@@ -93,30 +91,17 @@
         <div class="panel start">
           <div class="start__head">
             <h1 id="start-title" class="start__title"></h1>
+            <p class="start__pitch"><span data-i18n="startPitch"></span> <span class="pointer-only" data-i18n="hideWithKey"></span><span class="touch-only" data-i18n="hideWithTap"></span></p>
             <p id="start-best" class="start__best" hidden></p>
           </div>
-          <section class="start__section" aria-labelledby="start-howto-title">
-            <h2 id="start-howto-title" class="start__label" data-i18n="howToTitle"></h2>
-            <ol class="steps">
-              <li data-i18n="howToGrab"></li>
-              <li data-i18n="howToMerge"></li>
-              <li data-i18n="howToEnd"></li>
-              <li data-i18n="howToHide"></li>
-              <li data-i18n="howToDocument"></li>
-            </ol>
-          </section>
+          <p id="start-challenge" class="start__challenge" hidden></p>
           <section class="start__section" aria-labelledby="start-order-title">
             <h2 id="start-order-title" class="start__label" data-i18n="mergeOrderTitle"></h2>
             <canvas id="start-strip" class="start__strip" role="img"></canvas>
           </section>
-          <canvas id="start-preview" class="start__preview" aria-hidden="true"></canvas>
-          <p id="start-challenge" class="start__challenge" hidden></p>
-          <div class="start__nickname">
-            <label class="start__label" for="start-nickname" data-i18n="nicknameLabel"></label>
-            <input id="start-nickname" class="field" type="text" maxlength="12" autocomplete="off" />
-          </div>
           <div class="start__actions">
-            <button id="start-play" class="button button--primary button--wide" type="button" data-i18n="startPlay"></button>
+            <button id="start-play" class="button button--primary button--wide" type="button"></button>
+            <button id="start-resume" class="button button--wide" type="button" hidden></button>
             <button id="start-versus" class="button button--wide" type="button" data-i18n="versusOpen"></button>
             <div class="start__row">
               <button id="start-setting" class="button button--wide" type="button" data-i18n="startSettings"></button>
@@ -124,6 +109,15 @@
               <button id="start-ranking" class="button button--wide" type="button" data-i18n="rankingOpen"></button>
             </div>
           </div>
+          <section class="start__section" aria-labelledby="start-howto-title">
+            <h2 id="start-howto-title" class="start__label" data-i18n="howToTitle"></h2>
+            <ol class="steps">
+              <li data-i18n="howToGrab"></li>
+              <li data-i18n="howToMerge"></li>
+              <li data-i18n="howToEnd"></li>
+            </ol>
+          </section>
+          <canvas id="start-preview" class="start__preview" aria-hidden="true"></canvas>
         </div>
       </section>
 
@@ -132,13 +126,15 @@
           <div class="game__bar">
             <div class="stats">
               <p class="stat"><span class="stat__label" data-i18n="scoreLabel"></span> <output id="game-score" class="stat__value">0</output></p>
-              <p class="stat"><span class="stat__label" data-i18n="bestLabel"></span> <span id="game-best" class="stat__value">0</span></p>
+              <p class="stat"><span id="game-goal-label" class="stat__label"></span> <span id="game-goal" class="stat__value">0</span></p>
             </div>
             <button id="game-exit" class="button button--quiet" type="button" data-i18n="exitGame"></button>
           </div>
           <div class="board">
             <canvas id="game-canvas" data-i18n-aria-label="boardAria"></canvas>
-            <div id="game-over" class="overlay" hidden>
+            <p id="game-guide" class="guide" role="status" hidden></p>
+            <div id="game-toast" class="toast toast--milestone" role="status"></div>
+            <div id="game-over" class="overlay overlay--result" hidden>
               <p class="overlay__title" data-i18n="gameOver"></p>
               <p id="game-over-score" class="overlay__score"></p>
               <p id="game-over-note" class="overlay__note"></p>
@@ -148,12 +144,16 @@
                 <p id="game-over-next" class="overlay__rank-next"></p>
               </div>
               <p id="game-over-challenge" class="overlay__challenge" hidden></p>
-              <p id="game-over-ranking" class="overlay__challenge" hidden></p>
+              <p id="game-over-ranking" class="overlay__challenge" role="status" hidden></p>
+              <form id="game-over-nickname" class="overlay__nickname" hidden>
+                <input id="game-over-nickname-input" class="field" type="text" maxlength="12" autocomplete="off" data-i18n-placeholder="nicknamePlaceholder" data-i18n-aria-label="nicknamePlaceholder" />
+                <button class="button" type="submit" data-i18n="nicknameSubmit"></button>
+              </form>
               <div class="overlay__actions">
-                <button id="game-share" class="button button--primary button--wide" type="button" data-i18n="challengeShare"></button>
-                <button id="game-ranking" class="button button--wide" type="button" data-i18n="rankingView"></button>
+                <button id="game-retry" class="button button--primary button--wide" type="button" data-i18n="retry"></button>
+                <button id="game-share" class="button button--wide" type="button" data-i18n="challengeShare"></button>
                 <div class="overlay__row">
-                  <button id="game-retry" class="button button--wide" type="button" data-i18n="retry"></button>
+                  <button id="game-ranking" class="button button--wide" type="button" data-i18n="rankingOpen"></button>
                   <button id="game-home" class="button button--wide" type="button" data-i18n="backToStart"></button>
                 </div>
               </div>
@@ -164,10 +164,11 @@
         <dialog id="exit-dialog" class="dialog" aria-labelledby="exit-dialog-title">
           <form method="dialog" class="dialog__body">
             <p id="exit-dialog-title" class="dialog__title" data-i18n="exitDialogTitle"></p>
-            <p class="dialog__text" data-i18n="exitDialogText"></p>
-            <div class="dialog__actions">
-              <button class="button" value="leave" type="submit" data-i18n="exitGame"></button>
-              <button class="button button--primary" value="stay" type="submit" autofocus data-i18n="exitStay"></button>
+            <p id="exit-dialog-text" class="dialog__text"></p>
+            <div class="dialog__actions dialog__actions--stacked">
+              <button id="exit-leave" class="button button--primary button--wide" value="leave" type="submit"></button>
+              <button class="button button--wide" value="finish" type="submit" data-i18n="exitFinish"></button>
+              <button class="button button--wide" value="stay" type="submit" autofocus data-i18n="exitStay"></button>
             </div>
           </form>
         </dialog>
@@ -333,6 +334,12 @@
           </section>
 
           <section class="panel section">
+            <label class="section__title" for="settings-nickname" data-i18n="nicknameLabel"></label>
+            <input id="settings-nickname" class="field" type="text" maxlength="12" autocomplete="off" />
+            <p class="hint" data-i18n="nicknameHint"></p>
+          </section>
+
+          <section class="panel section">
             <label class="section__title" for="settings-language" data-i18n="languageLabel"></label>
             <select id="settings-language" class="field">
               <option value="ko" lang="ko">한국어</option>
@@ -409,6 +416,7 @@
           <p id="settings-error" class="error" role="alert" hidden></p>
 
           <p class="settings__links">
+            <a class="settings__link" href="/en/" data-i18n="aboutLink" data-i18n-href="aboutUrl"></a>
             <a class="settings__link" href="https://github.com/chakki-the-potato/Weekly-Report" target="_blank" rel="noopener noreferrer">GitHub</a>
             <a class="settings__link" href="https://www.threads.com/@youve.hit_the_limit" target="_blank" rel="noopener noreferrer">Threads</a>
           </p>

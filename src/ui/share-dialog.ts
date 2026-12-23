@@ -1,10 +1,18 @@
-import { currentLocale, t } from '../i18n/i18n';
+import { t } from '../i18n/i18n';
 import type { MessageKey } from '../i18n/messages';
-import { challengeUrl } from './challenge-link';
+import type { Challenge } from './challenge-link';
 import { requireElement } from './dom';
 import { trackEvent, trackShare } from './event-tracker';
 import { renderScoreCard } from './score-card';
-import { canUseShareSheet, copyTextAndLink, openShareSheet, shareText, threadsIntentUrl, xIntentUrl } from './share-actions';
+import {
+  canUseShareSheet,
+  copyTextAndLink,
+  openShareSheet,
+  shareText,
+  shareUrl,
+  threadsIntentUrl,
+  xIntentUrl,
+} from './share-actions';
 
 const STATUS_DURATION_MS = 2500;
 const DEFAULT_IMAGE = '/og.png';
@@ -29,7 +37,7 @@ export class ShareDialog {
   private readonly url: HTMLParagraphElement = requireElement('share-url', HTMLParagraphElement);
   private readonly sheetStatus: StatusLabel = { element: this.sheetButton, restoreKey: 'shareSheet', timer: undefined };
   private readonly copyStatus: StatusLabel = { element: this.copyButton, restoreKey: 'shareCopy', timer: undefined };
-  private score = 0;
+  private run: Challenge = { score: 0, seed: null };
   private cardUrl: string | null = null;
   private cardFile: File | null = null;
   private cardRequest = 0;
@@ -38,7 +46,9 @@ export class ShareDialog {
 
   constructor(best: () => number, photos: () => Promise<readonly HTMLImageElement[]>) {
     this.photos = photos;
-    requireElement('start-share', HTMLButtonElement).addEventListener('click', () => this.open(best()));
+    requireElement('start-share', HTMLButtonElement).addEventListener('click', () =>
+      this.open({ score: best(), seed: null }),
+    );
     requireElement('share-close', HTMLButtonElement).addEventListener('click', () => this.dialog.close());
     this.dialog.addEventListener('click', (event: MouseEvent) => {
       if (event.target === this.dialog) {
@@ -61,19 +71,19 @@ export class ShareDialog {
     this.saveLink.addEventListener('click', () => trackShare('save'));
   }
 
-  open(score: number): void {
+  open(run: Challenge): void {
     this.releaseCard();
-    this.score = score;
+    this.run = run;
     this.sheetButton.hidden = !canUseShareSheet();
-    this.xLink.href = xIntentUrl(score);
-    this.threadsLink.href = threadsIntentUrl(score);
-    this.text.textContent = shareText(score);
-    this.url.textContent = challengeUrl(score, currentLocale());
-    if (score > 0) {
+    this.xLink.href = xIntentUrl(run);
+    this.threadsLink.href = threadsIntentUrl(run);
+    this.text.textContent = shareText(run);
+    this.url.textContent = shareUrl(run);
+    if (run.score > 0) {
       this.image.removeAttribute('src');
       this.saveLink.removeAttribute('href');
       this.saveLink.download = SCORE_IMAGE_NAME;
-      void this.showCard(score);
+      void this.showCard(run.score);
     } else {
       this.image.src = DEFAULT_IMAGE;
       this.saveLink.href = DEFAULT_IMAGE;
@@ -114,7 +124,7 @@ export class ShareDialog {
   }
 
   private async copy(): Promise<void> {
-    const copied = await copyTextAndLink(this.score);
+    const copied = await copyTextAndLink(this.run);
     if (copied) {
       trackShare('copy');
     }
@@ -122,7 +132,7 @@ export class ShareDialog {
   }
 
   private async shareViaSheet(): Promise<void> {
-    const result = await openShareSheet(this.score, this.cardFile);
+    const result = await openShareSheet(this.run, this.cardFile);
     if (result === 'shared') {
       trackShare('sheet');
       this.dialog.close();

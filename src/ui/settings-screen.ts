@@ -1,6 +1,7 @@
 import { currentLocale, t } from '../i18n/i18n';
 import { isLocale, type Locale } from '../i18n/locale';
 import type { MessageKey } from '../i18n/messages';
+import { normalizeNickname } from '../leaderboard/score-api';
 import { ImageFileError, toBackgroundDataUrl, type ImageFileProblem } from '../settings/image-files';
 import type { PhotoLibrary } from '../settings/photo-library';
 import { PhotoStorageError } from '../settings/photo-set-store';
@@ -28,6 +29,7 @@ export interface SettingsHost {
 
 export class SettingsScreen {
   private readonly nameInput: HTMLInputElement = requireElement('settings-name', HTMLInputElement);
+  private readonly nicknameInput: HTMLInputElement = requireElement('settings-nickname', HTMLInputElement);
   private readonly languageSelect: HTMLSelectElement = requireElement(
     'settings-language',
     HTMLSelectElement,
@@ -54,6 +56,9 @@ export class SettingsScreen {
     this.nameInput.addEventListener('change', () =>
       this.apply({ ...host.current(), name: normalizeName(this.nameInput.value) }),
     );
+    this.nicknameInput.addEventListener('change', () =>
+      this.apply({ ...host.current(), nickname: normalizeNickname(this.nicknameInput.value) }),
+    );
     this.languageSelect.addEventListener('change', () => this.chooseLanguage());
     this.backgroundFile.addEventListener('change', () => {
       void this.run(() => this.chooseBackground());
@@ -67,6 +72,7 @@ export class SettingsScreen {
   refresh(): void {
     const settings = this.host.current();
     this.nameInput.value = settings.name;
+    this.nicknameInput.value = settings.nickname;
     this.languageSelect.value = currentLocale();
     this.preview.style.backgroundImage =
       settings.background === null ? '' : `url("${settings.background}")`;

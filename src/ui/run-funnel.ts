@@ -7,10 +7,10 @@ export class RunFunnel {
   private hasDropped = false;
   private hasMerged = false;
 
-  begin(): void {
+  begin(isResumed: boolean): void {
     this.startedAt = performance.now();
-    this.hasDropped = false;
-    this.hasMerged = false;
+    this.hasDropped = isResumed;
+    this.hasMerged = isResumed;
   }
 
   dropped(): void {

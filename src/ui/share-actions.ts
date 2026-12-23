@@ -1,6 +1,6 @@
 import { rankNameKey, rankOf } from '../game/rank';
 import { currentLocale, formatNumber, t } from '../i18n/i18n';
-import { challengeUrl } from './challenge-link';
+import { challengeUrl, type Challenge } from './challenge-link';
 
 const SHARE_CANCELLED = 'AbortError';
 const TOUCH_DEVICE_QUERY = '(pointer: coarse)';
@@ -9,21 +9,25 @@ const THREADS_INTENT_URL = 'https://www.threads.net/intent/post';
 
 export type ShareSheetResult = 'shared' | 'cancelled' | 'failed';
 
-export function shareText(score: number): string {
+export function shareText({ score }: Challenge): string {
   if (score <= 0) {
     return t('shareText');
   }
   return t('shareTextScore', { rank: t(rankNameKey(rankOf(score))), score: formatNumber(score) });
 }
 
+export function shareUrl({ score, seed }: Challenge): string {
+  return challengeUrl(score, currentLocale(), seed);
+}
+
 export function canUseShareSheet(): boolean {
   return window.matchMedia(TOUCH_DEVICE_QUERY).matches && typeof navigator.share === 'function';
 }
 
-export async function copyTextAndLink(score: number): Promise<boolean> {
-  const url = challengeUrl(score, currentLocale());
+export async function copyTextAndLink(run: Challenge): Promise<boolean> {
+  const url = shareUrl(run);
   try {
-    await navigator.clipboard.writeText(`${shareText(score)}\n${url}`);
+    await navigator.clipboard.writeText(`${shareText(run)}\n${url}`);
   } catch (error) {
     if (!(error instanceof DOMException)) {
       throw error;
@@ -38,9 +42,9 @@ function canShareFile(file: File): boolean {
   return typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
 }
 
-export async function openShareSheet(score: number, card: File | null): Promise<ShareSheetResult> {
-  const url = challengeUrl(score, currentLocale());
-  const base: ShareData = { title: t('defaultName'), text: shareText(score), url };
+export async function openShareSheet(run: Challenge, card: File | null): Promise<ShareSheetResult> {
+  const url = shareUrl(run);
+  const base: ShareData = { title: t('defaultName'), text: shareText(run), url };
   const data: ShareData = card !== null && canShareFile(card) ? { ...base, files: [card] } : base;
   try {
     await navigator.share(data);
@@ -57,14 +61,14 @@ export async function openShareSheet(score: number, card: File | null): Promise<
   return 'shared';
 }
 
-export function xIntentUrl(score: number): string {
+export function xIntentUrl(run: Challenge): string {
   const url = new URL(X_INTENT_URL);
-  url.search = new URLSearchParams({ text: shareText(score), url: challengeUrl(score, currentLocale()) }).toString();
+  url.search = new URLSearchParams({ text: shareText(run), url: shareUrl(run) }).toString();
   return url.toString();
 }
 
-export function threadsIntentUrl(score: number): string {
+export function threadsIntentUrl(run: Challenge): string {
   const url = new URL(THREADS_INTENT_URL);
-  url.search = new URLSearchParams({ text: `${shareText(score)}\n${challengeUrl(score, currentLocale())}` }).toString();
+  url.search = new URLSearchParams({ text: `${shareText(run)}\n${shareUrl(run)}` }).toString();
   return url.toString();
 }
