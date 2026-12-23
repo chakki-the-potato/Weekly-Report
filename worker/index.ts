@@ -1,3 +1,4 @@
+import { canonicalRedirect } from './canonical-redirect';
 import { withLinkPreview } from './preview-rewriter';
 import { handleApi } from './score-submit';
 import { handleVersus, isVersusPath } from './versus-route';
@@ -14,6 +15,10 @@ export default {
     }
     if (pathname.startsWith(API_PATH_PREFIX)) {
       return handleApi(request, env, Date.now());
+    }
+    const redirect = canonicalRedirect(request);
+    if (redirect !== null) {
+      return redirect;
     }
     const page = await env.ASSETS.fetch(request);
     return request.method === 'GET' ? withLinkPreview(page, search) : page;
