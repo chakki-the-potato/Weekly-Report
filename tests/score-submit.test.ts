@@ -6,6 +6,7 @@ const SECRET = 'test-signing-secret';
 const SUPABASE_KEY = 'test-supabase-key';
 const NOW = 1_800_000_000_000;
 const ONE_MINUTE_MS = 60_000;
+const ONE_DAY_MS = 24 * 60 * ONE_MINUTE_MS;
 const SCORES_URL = 'https://weekmemo.com/api/scores';
 
 function fakeEnv(allowed: boolean = true): ScoreApiEnv {
@@ -77,6 +78,17 @@ describe('handleApi', () => {
     const response = await handleApi(scoreRequest({ ticket, nickname: 'kim', score: 1000 }), fakeEnv(), NOW);
     expect(response.status).toBe(409);
     expect(await errorOf(response)).toBe('ticket_used');
+  });
+
+  it('accepts a run that was saved and finished weeks later, but not one from long ago', async () => {
+    supabaseReturning(201, JSON.stringify([{ id: 8, nickname: 'kim', score: 1000, game_id: 'x' }]));
+    const resumed = await issueTicket(SECRET, NOW - 20 * ONE_DAY_MS);
+    const accepted = await handleApi(scoreRequest({ ticket: resumed, nickname: 'kim', score: 1000 }), fakeEnv(), NOW);
+    expect(accepted.status).toBe(201);
+    const ancient = await issueTicket(SECRET, NOW - 31 * ONE_DAY_MS);
+    const refused = await handleApi(scoreRequest({ ticket: ancient, nickname: 'kim', score: 1000 }), fakeEnv(), NOW);
+    expect(refused.status).toBe(400);
+    expect(await errorOf(refused)).toBe('invalid_ticket');
   });
 
   it('rejects a forged ticket', async () => {
