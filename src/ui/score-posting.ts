@@ -80,7 +80,7 @@ export class ScorePosting {
       }
       this.gameRowId = row.id;
       this.lastRowId = row.id;
-      const position = await fetchPosition(score);
+      const position = await fetchPosition(score, 'week');
       if (request === this.request) {
         this.line.textContent = t('rankingSubmitted', { nickname: row.nickname, position: formatNumber(position) });
       }

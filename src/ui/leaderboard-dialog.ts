@@ -2,18 +2,25 @@ import { rankNameKey, rankOf } from '../game/rank';
 import { formatNumber, t } from '../i18n/i18n';
 import type { MessageKey } from '../i18n/messages';
 import { fetchTopScores, ScoreApiError, type ScoreRow } from '../leaderboard/score-api';
+import { SCORE_PERIODS, type ScorePeriod } from '../leaderboard/score-period';
 import { requireElement } from './dom';
 import { trackEvent } from './event-tracker';
 
 const ME_ROW_CLASS = 'ranking__row--me';
 const NICKNAME_CELL_CLASS = 'ranking__nickname';
 const SCORE_CELL_CLASS = 'ranking__score';
+const EMPTY_KEYS: Readonly<Record<ScorePeriod, MessageKey>> = { week: 'rankingEmptyWeek', all: 'rankingEmptyAll' };
 
 export class LeaderboardDialog {
   private readonly dialog: HTMLDialogElement = requireElement('ranking-dialog', HTMLDialogElement);
   private readonly status: HTMLParagraphElement = requireElement('ranking-status', HTMLParagraphElement);
   private readonly table: HTMLTableElement = requireElement('ranking-table', HTMLTableElement);
   private readonly rows: HTMLTableSectionElement = requireElement('ranking-rows', HTMLTableSectionElement);
+  private readonly periodButtons: Readonly<Record<ScorePeriod, HTMLButtonElement>> = {
+    week: requireElement('ranking-week', HTMLButtonElement),
+    all: requireElement('ranking-all', HTMLButtonElement),
+  };
+  private highlightId: number | null = null;
   private listRequest = 0;
 
   constructor() {
@@ -26,20 +33,31 @@ export class LeaderboardDialog {
     this.dialog.addEventListener('close', () => {
       this.listRequest += 1;
     });
+    for (const period of SCORE_PERIODS) {
+      this.periodButtons[period].addEventListener('click', () => this.showPeriod(period));
+    }
   }
 
   open(highlightId: number | null): void {
-    this.listRequest += 1;
-    this.showStatus('rankingLoading');
+    this.highlightId = highlightId;
+    this.showPeriod('week');
     this.dialog.showModal();
     trackEvent('ranking_open');
-    void this.load(highlightId, this.listRequest);
   }
 
-  private async load(highlightId: number | null, request: number): Promise<void> {
+  private showPeriod(period: ScorePeriod): void {
+    this.listRequest += 1;
+    for (const each of SCORE_PERIODS) {
+      this.periodButtons[each].setAttribute('aria-pressed', String(each === period));
+    }
+    this.showStatus('rankingLoading');
+    void this.load(period, this.listRequest);
+  }
+
+  private async load(period: ScorePeriod, request: number): Promise<void> {
     let rows: readonly ScoreRow[];
     try {
-      rows = await fetchTopScores();
+      rows = await fetchTopScores(period);
     } catch (error) {
       if (!(error instanceof ScoreApiError)) {
         throw error;
@@ -54,10 +72,10 @@ export class LeaderboardDialog {
       return;
     }
     if (rows.length === 0) {
-      this.showStatus('rankingEmpty');
+      this.showStatus(EMPTY_KEYS[period]);
       return;
     }
-    this.rows.replaceChildren(...rows.map((row: ScoreRow, index: number) => this.rowOf(row, index, highlightId)));
+    this.rows.replaceChildren(...rows.map((row: ScoreRow, index: number) => this.rowOf(row, index)));
     this.status.hidden = true;
     this.table.hidden = false;
   }
@@ -69,8 +87,8 @@ export class LeaderboardDialog {
     this.rows.replaceChildren();
   }
 
-  private rowOf(row: ScoreRow, index: number, highlightId: number | null): HTMLTableRowElement {
-    const isMe = row.id === highlightId;
+  private rowOf(row: ScoreRow, index: number): HTMLTableRowElement {
+    const isMe = row.id === this.highlightId;
     const element = document.createElement('tr');
     element.classList.toggle(ME_ROW_CLASS, isMe);
     element.append(

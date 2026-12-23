@@ -1,3 +1,5 @@
+import { weekStart, type ScorePeriod } from './score-period';
+
 export const MAX_NICKNAME_LENGTH = 12;
 export const MAX_SCORE = 10000000;
 
@@ -168,14 +170,18 @@ export async function submitScore(ticket: string, nickname: string, score: numbe
   return row;
 }
 
-export async function fetchTopScores(): Promise<readonly ScoreRow[]> {
-  const url = `${ENDPOINT}?select=id,nickname,score&order=score.desc,created_at.asc&limit=${TOP_LIMIT}`;
+function periodFilter(period: ScorePeriod): string {
+  return period === 'week' ? `&created_at=gte.${weekStart(Date.now()).toISOString()}` : '';
+}
+
+export async function fetchTopScores(period: ScorePeriod): Promise<readonly ScoreRow[]> {
+  const url = `${ENDPOINT}?select=id,nickname,score&order=score.desc,created_at.asc&limit=${TOP_LIMIT}${periodFilter(period)}`;
   const response = await sendWithRetry('top', url, { method: 'GET', headers: headers() });
   return readRows('top', response);
 }
 
-export async function fetchPosition(score: number): Promise<number> {
-  const url = `${ENDPOINT}?select=id&score=gt.${score}`;
+export async function fetchPosition(score: number, period: ScorePeriod): Promise<number> {
+  const url = `${ENDPOINT}?select=id&score=gt.${score}${periodFilter(period)}`;
   const response = await sendWithRetry('position', url, {
     method: 'HEAD',
     headers: headers({ Prefer: 'count=exact' }),
