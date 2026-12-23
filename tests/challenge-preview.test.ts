@@ -12,21 +12,21 @@ describe('challenge preview', () => {
 
   it('defaults to Korean when the locale is missing or invalid', () => {
     const expected = {
-      title: '30,000점 · 대리 | 주간보고서인 척하는 합치기 게임',
+      title: '20,000점 · 대리 | 주간보고서인 척하는 합치기 게임',
       description: '동료가 도전장을 보냈습니다. 이 점수를 이길 수 있나요?',
       image: 'https://weekmemo.com/og/rank-seniorStaff-ko.png',
-      url: 'https://weekmemo.com/?s=30000&l=ko',
+      url: 'https://weekmemo.com/?s=20000&l=ko',
     };
-    expect(challengePreview('?s=30000')).toEqual(expected);
-    expect(challengePreview('?s=30000&l=fr')).toEqual(expected);
+    expect(challengePreview('?s=20000')).toEqual(expected);
+    expect(challengePreview('?s=20000&l=fr')).toEqual(expected);
   });
 
   it('builds the English preview', () => {
-    expect(challengePreview('?s=30000&l=en')).toEqual({
-      title: '30,000 points · Senior Associate | A merge game disguised as a weekly report',
+    expect(challengePreview('?s=20000&l=en')).toEqual({
+      title: '20,000 points · Senior Associate | A merge game disguised as a weekly report',
       description: 'A coworker sent you a challenge. Can you beat this score?',
       image: 'https://weekmemo.com/og/rank-seniorStaff-en.png',
-      url: 'https://weekmemo.com/?s=30000&l=en',
+      url: 'https://weekmemo.com/?s=20000&l=en',
     });
   });
 

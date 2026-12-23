@@ -17,9 +17,9 @@ export interface Rank {
 
 const RANKS: readonly Rank[] = [
   { key: 'intern', minScore: 0 },
-  { key: 'staff', minScore: 10000 },
-  { key: 'seniorStaff', minScore: 25000 },
-  { key: 'manager', minScore: 50000 },
+  { key: 'staff', minScore: 3000 },
+  { key: 'seniorStaff', minScore: 10000 },
+  { key: 'manager', minScore: 30000 },
   { key: 'seniorManager', minScore: 100000 },
   { key: 'director', minScore: 200000 },
   { key: 'vicePresident', minScore: 400000 },
