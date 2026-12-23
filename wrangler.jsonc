@@ -9,6 +9,7 @@
     "binding": "ASSETS",
     "run_worker_first": ["/", "/ko/*", "/en/*", "/api/*"]
   },
+  "triggers": { "crons": ["17 * * * *"] },
   "durable_objects": {
     "bindings": [{ "name": "VERSUS_ROOM", "class_name": "VersusRoom" }]
   },

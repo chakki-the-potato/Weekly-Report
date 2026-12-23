@@ -1,4 +1,5 @@
 import { canonicalRedirect } from './canonical-redirect';
+import { keepLeaderboardAwake } from './leaderboard-keepalive';
 import { withLinkPreview } from './preview-rewriter';
 import { handleApi } from './score-submit';
 import { handleVersus, isVersusPath } from './versus-route';
@@ -22,5 +23,9 @@ export default {
     }
     const page = await env.ASSETS.fetch(request);
     return request.method === 'GET' ? withLinkPreview(page, search) : page;
+  },
+
+  async scheduled(): Promise<void> {
+    await keepLeaderboardAwake();
   },
 };
