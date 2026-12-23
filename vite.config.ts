@@ -32,5 +32,6 @@ function pdfjsCmaps(): Plugin {
 }
 
 export default defineConfig({
+  input: ['index.html', 'ko/index.html', 'en/index.html'],
   plugins: [pdfjsCmaps()],
 });
