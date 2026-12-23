@@ -355,6 +355,104 @@ describe('Game', () => {
   });
 });
 
+describe('Game aiming', () => {
+  it('grabs the waiting blob nearest to a press anywhere on the board', () => {
+    const { game } = createGame();
+    expect(game.grabAt(BOARD.width - 20, BOARD.height - 20)).toBe(true);
+    const grabbed = game.blobs.find((blob: Blob) => blob.id === game.grabbedId);
+    expect(grabbed?.slot).toBe(SLOT_COUNT - 1);
+  });
+
+  it('drops a quick tap at the pressed spot instead of at the slot', () => {
+    const { game } = createGame();
+    const pressedX = slotAnchor(0, BOARD).x - 60;
+    expect(game.grabAt(pressedX, 400)).toBe(true);
+    const tappedId = game.grabbedId;
+    game.releaseGrab();
+    advance(game, 0.3);
+    const dropped = game.blobs.find((blob: Blob) => blob.id === tappedId);
+    expect(dropped?.mode).toBe('free');
+    expect(Math.abs((dropped?.x ?? 0) - pressedX)).toBeLessThan(2);
+  });
+
+  it('drops a flicked piece where the pointer let go, not where the piece lagged behind', () => {
+    const { game } = createGame([1, 2, 3, 4, 5]);
+    const anchor = slotAnchor(0, BOARD);
+    expect(game.grabAt(anchor.x, anchor.y)).toBe(true);
+    const flickedId = game.grabbedId;
+    advance(game, 1 / 60);
+    game.moveGrab(430, SLOT_Y);
+    game.releaseGrab();
+    advance(game, 0.3);
+    const dropped = game.blobs.find((blob: Blob) => blob.id === flickedId);
+    expect(dropped?.mode).toBe('free');
+    expect(Math.abs((dropped?.x ?? 0) - 430)).toBeLessThan(2);
+  });
+
+  it('drops at the pressed spot even when a neighbor stands in the way', () => {
+    const { game } = createGame([5, 5, 5, 5]);
+    const pressedX = (slotAnchor(0, BOARD).x + slotAnchor(1, BOARD).x) / 2 - 1;
+    expect(game.grabAt(pressedX, 400)).toBe(true);
+    game.releaseGrab();
+    advance(game, 0.3);
+    expect(game.grabbedId).toBeNull();
+    expect(game.blobs.some((blob: Blob) => blob.mode === 'free')).toBe(true);
+  });
+
+  it('finishes a pending drop at once when the next piece is grabbed', () => {
+    const { game } = createGame();
+    expect(game.grabAt(40, 400)).toBe(true);
+    const firstId = game.grabbedId;
+    game.releaseGrab();
+    expect(game.grabbedId).toBe(firstId);
+    expect(game.grabAt(440, 400)).toBe(true);
+    expect(game.grabbedId).not.toBe(firstId);
+    expect(game.blobs.find((blob: Blob) => blob.id === firstId)?.mode).toBe('free');
+  });
+
+  it('puts a piece in hand back in the tray when the grab is cancelled', () => {
+    const { game } = createGame();
+    expect(game.grabAt(40, 400)).toBe(true);
+    const heldId = game.grabbedId;
+    advance(game, 0.2);
+    game.cancelGrab();
+    expect(game.grabbedId).toBeNull();
+    advance(game, 1);
+    expect(game.blobs.every((blob: Blob) => blob.mode === 'held')).toBe(true);
+    expect(queued(game)).toHaveLength(SLOT_COUNT);
+    expect(game.grabAt(40, 400)).toBe(true);
+    expect(game.grabbedId).toBe(heldId);
+  });
+
+  it('still drops a piece that was let go before the grab is cancelled', () => {
+    const { game } = createGame();
+    expect(game.grabAt(40, 400)).toBe(true);
+    const releasedId = game.grabbedId;
+    game.releaseGrab();
+    game.cancelGrab();
+    advance(game, 0.3);
+    const dropped = game.blobs.find((blob: Blob) => blob.id === releasedId);
+    expect(dropped?.mode).toBe('free');
+    expect(Math.abs((dropped?.x ?? 0) - 40)).toBeLessThan(2);
+  });
+
+  it('carries a pending drop through a sync', () => {
+    const { game } = createGame();
+    expect(game.grabAt(40, 400)).toBe(true);
+    const pendingId = game.grabbedId;
+    game.releaseGrab();
+    const copy = createGame().game;
+    copy.adopt(game.sync(0));
+    advance(game, 0.3);
+    advance(copy, 0.3);
+    const original = game.blobs.find((blob: Blob) => blob.id === pendingId);
+    const copied = copy.blobs.find((blob: Blob) => blob.id === pendingId);
+    expect(original?.mode).toBe('free');
+    expect(copied?.mode).toBe('free');
+    expect(copied?.x).toBe(original?.x);
+  });
+});
+
 describe('Game tray refill', () => {
   it('slides the next waiting blob in no faster than a calm pace', () => {
     const { game } = createGame();

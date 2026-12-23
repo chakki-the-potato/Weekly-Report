@@ -8,7 +8,7 @@ import { stepPhysics } from '../physics/step';
 
 export const FIXED_STEP = 1 / 120;
 const MAX_FRAME_SECONDS = 1 / 30;
-const GRAB_PADDING = 10;
+const RELEASE_TOLERANCE = 1;
 const OVERFLOW_SECONDS = 1;
 const OVERFLOW_GRACE_SECONDS = 1;
 const RESTING_SPEED = 80;
@@ -46,6 +46,7 @@ export interface GameSync {
   readonly pointerX: number;
   readonly pointerY: number;
   readonly finished: boolean;
+  readonly releasing?: boolean;
   readonly blobs: readonly BlobSync[];
 }
 
@@ -62,6 +63,7 @@ export class Game {
   private accumulator = 0;
   private nextId = 1;
   private grabbed: Blob | null = null;
+  private isReleasing = false;
   private pointerX = 0;
   private pointerY = 0;
   private elapsed = 0;
@@ -117,6 +119,7 @@ export class Game {
       pointerX: this.pointerX,
       pointerY: this.pointerY,
       finished: this.isFinished,
+      releasing: this.isReleasing,
       blobs: this.blobList.map(blobToSync),
     };
   }
@@ -130,6 +133,7 @@ export class Game {
     this.pointerX = sync.pointerX;
     this.pointerY = sync.pointerY;
     this.isFinished = sync.finished;
+    this.isReleasing = sync.releasing === true;
     this.accumulator = 0;
     this.grabbed = this.blobList.find((blob: Blob) => blob.id === sync.grabbedId) ?? null;
   }
@@ -205,22 +209,20 @@ export class Game {
     return done;
   }
 
+  finish(): void {
+    if (this.isFinished) {
+      return;
+    }
+    this.isFinished = true;
+    this.listener.finished(this.score);
+  }
+
   grabAt(x: number, y: number): boolean {
-    if (this.isFinished || this.grabbed !== null) {
+    if (this.isFinished || (this.grabbed !== null && !this.isReleasing)) {
       return false;
     }
-    let nearest: Blob | null = null;
-    let nearestDistance = Number.POSITIVE_INFINITY;
-    for (const blob of this.blobList) {
-      if (blob.mode !== 'held') {
-        continue;
-      }
-      const distance = Math.hypot(blob.x - x, blob.y - y);
-      if (distance < blob.radius + GRAB_PADDING && distance < nearestDistance) {
-        nearest = blob;
-        nearestDistance = distance;
-      }
-    }
+    this.dropGrabbed();
+    const nearest = this.nearestHeld(x);
     if (nearest === null) {
       return false;
     }
@@ -237,11 +239,50 @@ export class Game {
   }
 
   releaseGrab(): void {
+    if (this.grabbed === null) {
+      return;
+    }
+    this.isReleasing = true;
+    this.dropWhenAimed();
+  }
+
+  /** Puts the piece in hand back in the tray. A piece already let go still drops where it was aimed. */
+  cancelGrab(): void {
+    if (this.grabbed === null || this.isReleasing) {
+      return;
+    }
+    this.grabbed.mode = 'held';
+    this.grabbed = null;
+  }
+
+  private nearestHeld(x: number): Blob | null {
+    let nearest: Blob | null = null;
+    for (const blob of this.blobList) {
+      if (blob.mode === 'held' && (nearest === null || Math.abs(blob.x - x) < Math.abs(nearest.x - x))) {
+        nearest = blob;
+      }
+    }
+    return nearest;
+  }
+
+  private aimXOf(blob: Blob): number {
+    return Math.min(Math.max(this.pointerX, blob.radius), this.bounds.width - blob.radius);
+  }
+
+  private dropWhenAimed(): void {
+    const blob = this.grabbed;
+    if (this.isReleasing && blob !== null && Math.abs(blob.x - this.aimXOf(blob)) <= RELEASE_TOLERANCE) {
+      this.dropGrabbed();
+    }
+  }
+
+  private dropGrabbed(): void {
     const blob = this.grabbed;
     if (blob === null || blob.slot === null) {
       return;
     }
     this.grabbed = null;
+    this.isReleasing = false;
     const slot = blob.slot;
     blob.mode = 'free';
     blob.slot = null;
@@ -256,6 +297,7 @@ export class Game {
     this.elapsed += FIXED_STEP;
     this.applyTargets();
     stepPhysics(this.blobList, FIXED_STEP, this.bounds);
+    this.dropWhenAimed();
     this.resolveMerges();
     this.trackOverflow();
     updateRims(this.blobList, FIXED_STEP, FIXED_STEP, this.bounds);
@@ -269,7 +311,7 @@ export class Game {
       }
       const anchor = slotAnchor(blob.slot, this.bounds);
       if (blob.mode === 'grabbed') {
-        blob.targetX = Math.min(Math.max(this.pointerX, blob.radius), this.bounds.width - blob.radius);
+        blob.targetX = this.aimXOf(blob);
         blob.targetY = this.pointerY;
       } else {
         blob.targetX = anchor.x;
@@ -340,6 +382,7 @@ export class Game {
       .sort((a: number, b: number) => b - a);
     if (this.grabbed === first || this.grabbed === second) {
       this.grabbed = null;
+      this.isReleasing = false;
     }
     this.blobList = this.blobList.filter((blob: Blob) => blob !== first && blob !== second);
     for (const slot of freedSlots) {
@@ -385,8 +428,7 @@ export class Game {
         blob.overflow = 0;
       }
       if (blob.overflow >= OVERFLOW_SECONDS) {
-        this.isFinished = true;
-        this.listener.finished(this.score);
+        this.finish();
         return;
       }
     }

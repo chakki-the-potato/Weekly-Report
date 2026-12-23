@@ -1,5 +1,7 @@
 import type { Bounds } from '../game/board';
 
+const PRIMARY_BUTTON = 0;
+
 export interface PointerTarget {
   grabAt(x: number, y: number): boolean;
   moveGrab(x: number, y: number): void;
@@ -22,7 +24,7 @@ export function attachPointerControls(
   };
 
   const onDown = (event: PointerEvent): void => {
-    if (activePointer !== null) {
+    if (activePointer !== null || event.button !== PRIMARY_BUTTON) {
       return;
     }
     const point = toBoard(event);

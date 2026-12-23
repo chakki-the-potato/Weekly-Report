@@ -1,6 +1,7 @@
 import { RIM_COS, RIM_POINTS, RIM_SIN, type Blob } from '../game/blob';
 import type { Bounds } from '../game/board';
 import { dangerLevel, paintTray } from './danger-line';
+import { paintDropGuide } from './drop-guide';
 import type { MergeEffects } from './merge-effects';
 import { paintPiece } from './piece-painter';
 
@@ -43,6 +44,7 @@ export class Renderer {
     const context = this.context;
     context.clearRect(0, 0, this.bounds.width, this.bounds.height);
     paintTray(context, this.bounds, dangerLevel(scene.blobs));
+    paintDropGuide(context, scene.blobs, scene.grabbedId, this.bounds);
     const ordered = [...scene.blobs].sort(
       (a: Blob, b: Blob) => MODE_ORDER[a.mode] - MODE_ORDER[b.mode],
     );

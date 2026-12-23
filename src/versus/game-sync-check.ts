@@ -49,6 +49,7 @@ export function isGameSync(value: unknown): value is GameSync {
     isFiniteNumber(value.pointerX) &&
     isFiniteNumber(value.pointerY) &&
     typeof value.finished === 'boolean' &&
+    (value.releasing === undefined || typeof value.releasing === 'boolean') &&
     Array.isArray(value.blobs) &&
     value.blobs.every(isBlobSync)
   );
